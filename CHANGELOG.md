@@ -4,6 +4,13 @@ Every release is a version tag (`v0.1.0`) with a section here. Biography repos r
 they carry in `biographies-core/VERSION`. A breaking change, one that needs a biography repo to
 change its own files, is marked **Breaking** with the steps to follow.
 
+## 0.1.1
+
+- `transcribe.py`: the default model, large-v3-turbo, now loads. Its mlx-community name is
+  `mlx-community/whisper-large-v3-turbo` (no `-mlx` suffix), so 0.1.0 failed to download it.
+  `toolchain.yaml` names it the same way.
+- The README says BiographiesCore is public and never holds personal information.
+
 ## 0.1.0
 
 - First release. `transcribe.py` (local Whisper, timestamped raw transcripts), prompts for cleaning

@@ -1,8 +1,16 @@
 # BiographiesCore
 
-**Private for now; it will become public.** The shared tools for turning recorded life-story conversations into biographies. Each person's
+**Public, and never holds personal information.** The shared tools for turning recorded life-story conversations into biographies. Each person's
 biography lives in its own private repo, and every one of them runs on this core, so a tool is
 improved once and every biography gets it. Part of [A Reflection of You](https://areflectionofyou.github.io/).
+
+## No personal information here, ever
+
+Everything that identifies a person (names, relationships, dates, places, recordings, photos,
+transcripts, outlines, settings, even the names of biography repos) lives only in that person's
+private biography repo. Anything that isn't personal lives here. The `example/` folder uses a
+fictional person and drawn placeholder pictures. Check every change for personal information
+before committing it.
 
 ## The one rule
 

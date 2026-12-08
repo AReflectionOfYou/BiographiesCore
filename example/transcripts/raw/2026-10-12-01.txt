@@ -2,7 +2,7 @@
 source: audio/2026-10-12-01.m4a
 generated_by:
   step: raw_transcript
-  tool: mlx-whisper mlx-community/whisper-large-v3-turbo-mlx
+  tool: mlx-whisper mlx-community/whisper-large-v3-turbo
   date: 2026-10-12
 note: fictional example
 ---
