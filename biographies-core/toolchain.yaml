@@ -19,7 +19,7 @@ review_every_months: 3
 
 steps:
   raw_transcript:
-    tool: mlx-whisper mlx-community/whisper-large-v3-turbo-mlx   # or faster-whisper large-v3-turbo
+    tool: mlx-whisper mlx-community/whisper-large-v3-turbo   # or faster-whisper large-v3-turbo
     how: python3 biographies-core/transcribe.py
     cost_note: free, runs on the Mac; about real-time or faster on Apple Silicon
 

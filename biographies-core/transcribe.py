@@ -29,9 +29,13 @@ def stamp(seconds: float) -> str:
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m:02d}:{s:02d}"
 
 
+# mlx-community names most models whisper-<name>-mlx, but large-v3-turbo has no -mlx suffix.
+MLX_REPOS = {"large-v3-turbo": "mlx-community/whisper-large-v3-turbo"}
+
+
 def run_mlx(path, model):
     import mlx_whisper  # type: ignore
-    repo = model if "/" in model else f"mlx-community/whisper-{model}-mlx"
+    repo = model if "/" in model else MLX_REPOS.get(model, f"mlx-community/whisper-{model}-mlx")
     out = mlx_whisper.transcribe(str(path), path_or_hf_repo=repo, language="en")
     return [(seg["start"], seg["text"].strip()) for seg in out["segments"]], f"mlx-whisper {repo}"
 
