@@ -1,0 +1,28 @@
+name: CI
+
+# Builds the example biography's dashboard and derived-content report, so a change that breaks
+# the tools is caught before a release.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyyaml
+      - name: Byte-compile the tools
+        run: python -m py_compile biographies-core/*.py
+      - name: Build the example
+        run: |
+          rm -rf example/biographies-core
+          cp -r biographies-core example/biographies-core
+          python example/biographies-core/build_dashboard.py
+          python example/biographies-core/review_derived.py
+          rm -rf example/biographies-core

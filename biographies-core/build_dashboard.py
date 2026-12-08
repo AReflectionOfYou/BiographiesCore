@@ -1,0 +1,355 @@
+#!/usr/bin/env python3
+"""Build the life-coverage dashboard from summaries/*.md and life-outline.yaml.
+
+    pip3 install pyyaml
+    python3 biographies-core/build_dashboard.py
+
+Writes dashboard/index.html (open it in a browser) and dashboard/gaps.md (a plain list to glance
+at before the next call). Both are derived; rebuild any time a summary changes.
+
+Copyright 2026, Michael A. Heroux. MIT License.
+"""
+import datetime as dt
+import html
+import json
+import pathlib
+import sys
+
+import yaml
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DEPTH = {"mention": 1, "some": 2, "deep": 3}
+DEPTH_NAME = {0: "not yet", 1: "mentioned", 2: "some detail", 3: "in depth"}
+
+
+def to_sec(ts):
+    parts = [int(p) for p in str(ts).split(":")]
+    sec = 0
+    for p in parts:
+        sec = sec * 60 + p
+    return sec
+
+
+def load():
+    outline = yaml.safe_load((ROOT / "life-outline.yaml").read_text())
+    sessions = []
+    for path in sorted((ROOT / "summaries").glob("*.md")):
+        if path.name.startswith("_"):
+            continue
+        text = path.read_text(encoding="utf-8")
+        if not text.startswith("---"):
+            print(f"warning: {path.name} has no front matter, skipped", file=sys.stderr)
+            continue
+        _, fm, body = text.split("---", 2)
+        data = yaml.safe_load(fm) or {}
+        data["_file"] = path.name
+        data["_notes"] = body.strip()
+        sessions.append(data)
+    sessions.sort(key=lambda s: (str(s.get("recorded", "")), str(s.get("session", ""))))
+    return outline, sessions
+
+
+def load_photos():
+    """Imported Photo Stories photos (rebuilds photos/index.yaml first, if there are any)."""
+    try:
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        import photos as photos_tool
+        return photos_tool.build_index() or []
+    except Exception as exc:  # photos are optional; never block the dashboard
+        print(f"note: photos skipped ({exc})", file=sys.stderr)
+        return []
+
+
+def analyze(outline, sessions):
+    y0, y1 = outline["birth_year"], outline["through_year"]
+    stages = {st["id"]: st for st in outline["stages"]}
+    years = {y: {"depth": 0, "minutes": 0.0, "hits": [], "photos": []} for y in range(y0, y1 + 1)}
+    stage_stats = {sid: {"minutes": 0.0, "sessions": set(), "threads": {}} for sid in stages}
+    unknown_stages = set()
+
+    for s in sessions:
+        sid_session = s.get("session", s["_file"])
+        for seg in s.get("segments") or []:
+            depth = DEPTH.get(seg.get("depth", "mention"), 1)
+            try:
+                minutes = max(0.0, (to_sec(seg["end"]) - to_sec(seg["start"])) / 60)
+            except Exception:
+                minutes = 0.0
+            hit = {"session": sid_session, "start": seg.get("start", ""), "topic": seg.get("topic", ""),
+                   "depth": depth, "audio": s.get("audio", ""), "low": seg.get("years_confidence") == "low"}
+            rng = seg.get("years")
+            if rng:
+                a, b = (rng[0], rng[-1]) if isinstance(rng, list) else (rng, rng)
+                span = [y for y in range(int(a), int(b) + 1) if y in years]
+                for y in span:
+                    years[y]["depth"] = max(years[y]["depth"], depth)
+                    years[y]["minutes"] += minutes / max(1, len(span))
+                    years[y]["hits"].append(hit)
+            st = seg.get("stage")
+            if st in stage_stats:
+                ss = stage_stats[st]
+                ss["minutes"] += minutes
+                ss["sessions"].add(sid_session)
+                for th in seg.get("threads") or []:
+                    ss["threads"][th] = max(ss["threads"].get(th, 0), depth)
+            elif st:
+                unknown_stages.add(st)
+
+    # contiguous year gaps (nothing at all said about these years)
+    gaps, start = [], None
+    for y in range(y0, y1 + 2):
+        empty = y <= y1 and years[y]["depth"] == 0
+        if empty and start is None:
+            start = y
+        if not empty and start is not None:
+            gaps.append((start, y - 1))
+            start = None
+    gaps.sort(key=lambda g: g[0] - g[1])  # longest first
+
+    follow_ups = [(s.get("session", s["_file"]), f) for s in sessions for f in (s.get("follow_ups") or [])]
+    corrections = [(s.get("session", s["_file"]), c) for s in sessions for c in (s.get("corrections") or [])]
+    return years, stage_stats, gaps, follow_ups, corrections, unknown_stages
+
+
+def add_photos(years, photos, sessions):
+    """Put photos on the year map; return (years with photos but no talk, people only in photos)."""
+    for ph in photos:
+        rng = ph.get("years")
+        if not rng:
+            continue
+        span = [y for y in range(rng[0], rng[1] + 1) if y in years]
+        if len(span) > 12:  # "the 1900s" says too little to place it on the map
+            continue
+        for y in span:
+            years[y]["photos"].append({"caption": ph.get("caption") or "untitled", "file": ph.get("file"),
+                                       "people": ph.get("people") or []})
+    unspoken = sorted(y for y, v in years.items() if v["photos"] and v["depth"] == 0)
+    said = " ".join(str(p.get("name", "")) for s in sessions for p in (s.get("people") or [])).lower()
+    said += " " + " ".join(str(seg.get("topic", "")) for s in sessions for seg in (s.get("segments") or [])).lower()
+    pic_people = {}
+    for ph in photos:
+        for n in ph.get("people") or []:
+            pic_people.setdefault(n, 0)
+            pic_people[n] += 1
+    not_mentioned = sorted((n for n in pic_people if n != "unnamed person"
+                            and n.split()[0].lower() not in said), key=lambda n: -pic_people[n])
+    return unspoken, [(n, pic_people[n]) for n in not_mentioned]
+
+
+def ranges(ys):
+    out, start, prev = [], None, None
+    for y in ys:
+        if start is None:
+            start = prev = y
+        elif y == prev + 1:
+            prev = y
+        else:
+            out.append((start, prev)); start = prev = y
+    if start is not None:
+        out.append((start, prev))
+    return [f"{a}" if a == b else f"{a}–{b}" for a, b in out]
+
+
+def esc(x):
+    return html.escape(str(x), quote=True)
+
+
+def write_gaps_md(outline, sessions, years, stage_stats, gaps, follow_ups, corrections, photo_gaps=((), ())):
+    lines = [f"# What's left to talk about with {outline['subject']}",
+             f"_Built {dt.date.today().isoformat()} from {len(sessions)} session summaries. Derived file — rebuild with `python3 biographies-core/build_dashboard.py`._", ""]
+    lines += ["## Years not yet discussed (longest stretches first)"]
+    lines += [f"- {a}–{b} ({b - a + 1} yrs)" if b > a else f"- {a}" for a, b in gaps] or ["- none"]
+    lines += ["", "## Life stages and untouched threads"]
+    for st in outline["stages"]:
+        ss = stage_stats[st["id"]]
+        untouched = [t for t in st.get("threads", []) if t not in ss["threads"]]
+        thin = [t for t, d in ss["threads"].items() if d == 1]
+        lines.append(f"- **{st['label']}** — {ss['minutes']:.0f} min across {len(ss['sessions'])} session(s)")
+        if untouched:
+            lines.append(f"  - not yet: {', '.join(untouched)}")
+        if thin:
+            lines.append(f"  - only mentioned: {', '.join(thin)}")
+    unspoken, pic_people = photo_gaps
+    if unspoken or pic_people:
+        lines += ["", "## From the photos"]
+        if unspoken:
+            lines.append(f"- Years with photos but no conversation yet: {', '.join(ranges(unspoken))}")
+        for n, c in pic_people[:15]:
+            lines.append(f"- {n} is in {c} photo(s) but hasn't come up in the conversations")
+    lines += ["", "## Follow-ups from past sessions"]
+    lines += [f"- ({s}) {f}" for s, f in follow_ups] or ["- none"]
+    if corrections:
+        lines += ["", "## Things to double-check"]
+        lines += [f"- ({s}) {c}" for s, c in corrections]
+    (ROOT / "dashboard" / "gaps.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def write_html(outline, sessions, years, stage_stats, gaps, follow_ups, corrections, photos=(), photo_gaps=((), ())):
+    y0, y1 = outline["birth_year"], outline["through_year"]
+    total_min = sum(float(s.get("duration_min") or 0) for s in sessions)
+    covered = sum(1 for v in years.values() if v["depth"] > 0)
+    pct = round(100 * covered / len(years)) if years else 0
+
+    # timeline: one row per decade
+    rows = []
+    for dec in range(y0 - y0 % 10, y1 + 1, 10):
+        cells = []
+        for y in range(dec, dec + 10):
+            if y < y0 or y > y1:
+                cells.append('<span class="yr out"></span>')
+                continue
+            v = years[y]
+            age = y - y0
+            tip = f"{y} (age {age}): {DEPTH_NAME[v['depth']]}"
+            if v["minutes"]:
+                tip += f", ~{v['minutes']:.0f} min"
+            if v["photos"]:
+                tip += f", {len(v['photos'])} photo(s)"
+            dot = '<i class="pdot"></i>' if v["photos"] else ""
+            cells.append(f'<button class="yr d{v["depth"]}" data-y="{y}" title="{esc(tip)}">'
+                         f'<span>{str(y)[2:]}</span>{dot}</button>')
+        rows.append(f'<div class="dec"><span class="declab">{dec}s</span><div class="cells">{"".join(cells)}</div></div>')
+
+    stage_rows = []
+    max_min = max([ss["minutes"] for ss in stage_stats.values()] + [1])
+    for st in outline["stages"]:
+        ss = stage_stats[st["id"]]
+        chips = "".join(
+            f'<span class="chip d{ss["threads"].get(t, 0)}" title="{esc(DEPTH_NAME[ss["threads"].get(t, 0)])}">{esc(t.replace("-", " "))}</span>'
+            for t in st.get("threads", []))
+        extra = [t for t in ss["threads"] if t not in st.get("threads", [])]
+        chips += "".join(f'<span class="chip d{ss["threads"][t]} extra">{esc(t.replace("-", " "))}</span>' for t in extra)
+        yrs = f'{st["years"][0]}–{st["years"][1]}' if st.get("years") else "any time"
+        w = 100 * ss["minutes"] / max_min
+        stage_rows.append(
+            f'<div class="stage"><div class="sthead"><span class="stname">{esc(st["label"])}</span>'
+            f'<span class="stmeta">{yrs} · {ss["minutes"]:.0f} min · {len(ss["sessions"])} session(s)</span></div>'
+            f'<div class="bar"><i style="width:{w:.1f}%"></i></div><div class="chips">{chips}</div></div>')
+
+    gap_items = "".join(
+        f'<li><b>{a}–{b}</b> <span class="muted">age {a - y0}–{b - y0} · {b - a + 1} years</span></li>' if b > a
+        else f'<li><b>{a}</b> <span class="muted">age {a - y0}</span></li>' for a, b in gaps[:8]) or "<li>Every year has come up at least once.</li>"
+    fu_items = "".join(f'<li>{esc(f)} <span class="muted">· {esc(s)}</span></li>' for s, f in follow_ups) or "<li class='muted'>None yet.</li>"
+    corr = ("<h2>Double-check</h2><ul>" + "".join(f'<li>{esc(c)} <span class="muted">· {esc(s)}</span></li>' for s, c in corrections) + "</ul>") if corrections else ""
+
+    sess_cards = []
+    for s in reversed(sessions):
+        audio = s.get("audio", "")
+        links = []
+        if audio:
+            links.append(f'<a href="../{esc(audio)}">audio</a>')
+        if s.get("transcript"):
+            links.append(f'<a href="../{esc(s["transcript"])}">transcript</a>')
+        segs = "".join(
+            f'<li><code>{esc(g.get("start", ""))}</code> {esc(g.get("topic", ""))} '
+            f'<span class="muted">{esc("–".join(str(x) for x in (g.get("years") or [])))}</span></li>'
+            for g in s.get("segments") or [])
+        sess_cards.append(
+            f'<details class="sess"><summary><b>{esc(s.get("session", s["_file"]))}</b> '
+            f'<span class="muted">{esc(s.get("recorded", ""))} · {esc(s.get("duration_min", "?"))} min</span></summary>'
+            f'<p>{esc(s.get("summary", ""))}</p><ul class="segs">{segs}</ul><p class="links">{" · ".join(links)}</p></details>')
+
+    hits = {y: v["hits"] for y, v in years.items() if v["hits"]}
+    pics = {y: v["photos"] for y, v in years.items() if v["photos"]}
+    unspoken, pic_people = photo_gaps
+    photo_card = ""
+    if photos:
+        items = []
+        if unspoken:
+            items.append(f"<li><b>Photos, no conversation yet:</b> {esc(', '.join(ranges(unspoken)))}</li>")
+        items += [f"<li><b>{esc(n)}</b> is in {c} photo(s) but hasn't come up</li>" for n, c in pic_people[:8]]
+        photo_card = ("<h2>From the photos</h2><div class=\"card\"><ul>" + ("".join(items) or "<li class='muted'>Every photo year has been talked about.</li>")
+                      + "</ul></div>")
+    year_now = dt.date.today().year
+    page = TEMPLATE.format(
+        subject=esc(outline["subject"]), built=dt.date.today().isoformat(), n=len(sessions),
+        hours=f"{total_min / 60:.1f}", pct=pct, y0=y0, y1=y1, timeline="".join(rows),
+        stages="".join(stage_rows), gaps=gap_items, followups=fu_items, corrections=corr,
+        sessions="".join(sess_cards) or "<p class='muted'>No session summaries yet.</p>",
+        hits=json.dumps(hits).replace("</", "<\\/"), pics=json.dumps(pics).replace("</", "<\\/"),
+        nphotos=len(photos), photocard=photo_card, year=year_now)
+    (ROOT / "dashboard" / "index.html").write_text(page, encoding="utf-8")
+
+
+TEMPLATE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{subject}'s Story Map</title>
+<style>
+:root{{--bg:#faf7f2;--fg:#2b2622;--muted:#8a7f75;--card:#fff;--line:#e8e1d7;
+--d0:#ece6dc;--d1:#f3d9a4;--d2:#e2a25c;--d3:#b5612b;--accent:#b5612b}}
+@media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{--bg:#1d1a17;--fg:#eee6dc;--muted:#a3978a;--card:#27231f;--line:#3a342e;
+--d0:#332e29;--d1:#6b5532;--d2:#a8703a;--d3:#e09a5b;--accent:#e09a5b}}}}
+*{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Georgia,"Iowan Old Style",serif}}
+main{{max-width:980px;margin:0 auto;padding:28px 16px 40px}}
+h1{{font-size:30px;margin:0 0 4px;font-weight:600}}h2{{font-size:19px;margin:28px 0 10px;font-weight:600}}
+.muted{{color:var(--muted)}}.sub{{color:var(--muted);margin:0 0 18px;font-family:system-ui,sans-serif;font-size:13px}}
+.stats{{display:flex;gap:10px;flex-wrap:wrap;font-family:system-ui,sans-serif}}
+.stat{{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:120px}}
+.stat b{{display:block;font-size:22px}}.stat span{{font-size:12px;color:var(--muted)}}
+.grid{{display:grid;grid-template-columns:1fr 300px;gap:24px}}@media (max-width:820px){{.grid{{grid-template-columns:1fr}}}}
+.card{{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}}
+.dec{{display:flex;align-items:center;gap:8px;margin:3px 0}}.declab{{width:48px;font:12px system-ui,sans-serif;color:var(--muted)}}
+.cells{{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;flex:1}}
+.yr{{height:30px;border:0;border-radius:4px;font:11px system-ui,sans-serif;color:var(--fg);cursor:pointer;padding:0}}
+.yr{{position:relative}}.yr span{{opacity:.55}}.pdot{{position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:#3b7a8c}}.yr.out{{background:transparent}}.yr:focus-visible{{outline:2px solid var(--accent)}}
+.d0{{background:var(--d0)}}.d1{{background:var(--d1)}}.d2{{background:var(--d2)}}.d3{{background:var(--d3);color:#fff}}
+.legend{{display:flex;gap:12px;flex-wrap:wrap;font:12px system-ui,sans-serif;color:var(--muted);margin-top:10px}}
+.legend i{{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px}}
+#detail{{font:13px system-ui,sans-serif;margin-top:10px;min-height:20px}}
+.stage{{padding:10px 0;border-top:1px solid var(--line)}}.stage:first-child{{border-top:0}}
+.sthead{{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}}.stname{{font-weight:600}}
+.stmeta{{font:12px system-ui,sans-serif;color:var(--muted)}}
+.bar{{height:5px;background:var(--d0);border-radius:3px;margin:6px 0}}.bar i{{display:block;height:100%;background:var(--accent);border-radius:3px}}
+.chips{{display:flex;flex-wrap:wrap;gap:4px}}.chip{{font:12px system-ui,sans-serif;padding:2px 8px;border-radius:999px}}
+.chip.d0{{background:transparent;border:1px dashed var(--muted);color:var(--muted)}}.chip.extra{{font-style:italic}}
+ul{{padding-left:18px;margin:6px 0}}li{{margin:4px 0}}
+.sess{{border-top:1px solid var(--line);padding:8px 0}}.sess summary{{cursor:pointer}}.segs{{font:13px system-ui,sans-serif}}
+.links a{{color:var(--accent)}}footer{{margin-top:40px;font:11px system-ui,sans-serif;color:var(--muted)}}footer a{{color:var(--muted)}}
+</style></head><body><main>
+<h1>{subject}'s Story Map</h1>
+<p class="sub">Which parts of this life we've talked about, from the session summaries. Built {built}.</p>
+<div class="stats"><div class="stat"><b>{n}</b><span>sessions</span></div><div class="stat"><b>{hours}</b><span>hours recorded</span></div>
+<div class="stat"><b>{pct}%</b><span>of years {y0}–{y1} touched</span></div>
+<div class="stat"><b>{nphotos}</b><span>photos</span></div></div>
+<div class="grid"><div>
+<h2>Year by year</h2><div class="card">{timeline}
+<div class="legend"><span><i class="pdot" style="position:static;display:inline-block;margin-right:4px"></i>photos</span><span><i class="d0"></i>not yet</span><span><i class="d1"></i>mentioned</span><span><i class="d2"></i>some detail</span><span><i class="d3"></i>in depth</span></div>
+<div id="detail" class="muted">Tap a year to see where it came up.</div></div>
+<h2>Life stages</h2><div class="card">{stages}</div>
+<p class="muted" style="font:12px system-ui,sans-serif">Dashed threads haven't come up yet. Italic ones came up but aren't in the outline.</p>
+</div><aside>
+<h2>Biggest gaps</h2><div class="card"><ul>{gaps}</ul></div>
+{photocard}
+<h2>Follow up next time</h2><div class="card"><ul>{followups}</ul></div>
+{corrections}
+</aside></div>
+<h2>Sessions</h2><div class="card">{sessions}</div>
+<footer>Copyright, {year}, Michael A. Heroux. Dashboard code under the <a href="https://opensource.org/license/mit">MIT License</a>. Interview recordings, transcripts and summaries are private family material, not licensed for reuse.</footer>
+</main>
+<script>
+const HITS={hits},PICS={pics};const D={{1:"mentioned",2:"some detail",3:"in depth"}};
+document.querySelectorAll('.yr[data-y]').forEach(b=>b.addEventListener('click',()=>{{
+ const y=b.dataset.y,h=HITS[y]||[],ph=PICS[y]||[],el=document.getElementById('detail'),c=s=>String(s).replace(/[<&"]/g,'');
+ let t='<b>'+y+'</b>: '+(h.length?h.map(x=>c(x.topic)+' ('+x.session+' @ '+x.start+(x.low?', year uncertain':'')+')').join('; '):'not talked about yet.');
+ if(ph.length)t+='<br>Photos: '+ph.map(p=>p.file?'<a href="../'+c(p.file)+'">'+c(p.caption)+'</a>':c(p.caption)).join(', ');
+ el.innerHTML=t;
+}}));
+</script></body></html>
+"""
+
+
+def main():
+    outline, sessions = load()
+    years, stage_stats, gaps, follow_ups, corrections, unknown = analyze(outline, sessions)
+    photos = load_photos()
+    photo_gaps = add_photos(years, photos, sessions)
+    (ROOT / "dashboard").mkdir(exist_ok=True)
+    write_html(outline, sessions, years, stage_stats, gaps, follow_ups, corrections, photos, photo_gaps)
+    write_gaps_md(outline, sessions, years, stage_stats, gaps, follow_ups, corrections, photo_gaps)
+    if unknown:
+        print(f"warning: summaries use stage ids not in life-outline.yaml: {', '.join(sorted(unknown))}", file=sys.stderr)
+    print(f"built dashboard/index.html and dashboard/gaps.md from {len(sessions)} session(s)")
+
+
+if __name__ == "__main__":
+    main()

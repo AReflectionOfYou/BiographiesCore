@@ -1,0 +1,44 @@
+# The best tools we currently use for each derived step.
+# When a better model or prompt comes along, update this file first, then run
+#   python3 biographies-core/review_derived.py
+# to see which derived files were made with older tools and are candidates to regenerate.
+# Every derived file records what made it (its `generated_by` header), so old and new can be told apart.
+
+budget:
+  plan: Claude Max, $100/month   # run Claude steps in Claude Code on this plan, not the paid API
+  policy: >
+    Use the best available model for the Claude steps (cleaning and summaries); there are only a
+    handful of sessions, so quality wins. A one-time full regeneration of everything is fine when a
+    clearly better model or prompt arrives. Day to day, only process new sessions. Spread a big
+    regeneration over a few days (a few sessions per sitting) so it stays inside the plan's usage
+    limits. Transcription runs locally on the Mac and costs nothing.
+  api_keys: none needed
+
+last_reviewed: 2026-12-08
+review_every_months: 3
+
+steps:
+  raw_transcript:
+    tool: mlx-whisper mlx-community/whisper-large-v3-turbo-mlx   # or faster-whisper large-v3-turbo
+    how: python3 biographies-core/transcribe.py
+    cost_note: free, runs on the Mac; about real-time or faster on Apple Silicon
+
+  clean_transcript:
+    tool: claude-opus-5-5
+    prompt: clean-transcript v1
+    how: ask Claude to follow biographies-core/prompts/clean-transcript.md for each new raw transcript
+    cost_note: one Claude pass per session
+
+  summary:
+    tool: claude-opus-5-5
+    prompt: summarize-session v1
+    how: ask Claude to follow biographies-core/prompts/summarize-session.md for each clean transcript
+    cost_note: one Claude pass per session
+
+  dashboard:
+    tool: biographies-core/build_dashboard.py
+    how: python3 biographies-core/build_dashboard.py
+    cost_note: free; rebuild any time
+
+# Regeneration order matters: a better raw transcript makes the clean transcript stale,
+# which makes the summary stale, which changes the dashboard.

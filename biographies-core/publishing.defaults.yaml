@@ -1,0 +1,15 @@
+# Defaults for how a biography is published. A biography repo can override any of these in its
+# own publishing.yaml (same keys). Used by the export tools.
+
+# Every QR code and audio link uses this short, permanent address, followed by a clip id.
+# It should be a name the family controls. Only small forwarding pages live there, never the
+# audio itself, so the site's repo stays small; each forwarding page points at wherever the clip
+# is hosted now. Change the host later by updating the forwarding pages; printed codes keep working.
+link_base: https://areflectionofyou.github.io/a/
+
+# Where the audio files themselves are kept (large files stay out of GitHub).
+# Each place is a full copy; the first is the one forwarding pages point to.
+audio_hosts: []        # e.g. [{name: dropbox, url_prefix: ...}, {name: zenodo, record: ...}]
+
+# Clip ids are random and unlisted, so a clip can't be found without its QR code or link.
+clip_id_length: 10

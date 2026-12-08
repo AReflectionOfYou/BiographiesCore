@@ -1,0 +1,40 @@
+# What's left to talk about with Example Elder
+_Built 2026-12-08 from 2 session summaries. Derived file — rebuild with `python3 biographies-core/build_dashboard.py`._
+
+## Years not yet discussed (longest stretches first)
+- 1971–2026 (56 yrs)
+- 1962–1969 (8 yrs)
+- 1940–1943 (4 yrs)
+- 1950–1953 (4 yrs)
+
+## Life stages and untouched threads
+- **Family roots (before they were born)** — 0 min across 0 session(s)
+  - not yet: parents, grandparents, immigration-and-origins, family-stories, hometown
+- **Early childhood** — 42 min across 1 session(s)
+  - not yet: parents, first-memories, faith, play
+- **School years** — 20 min across 1 session(s)
+  - not yet: teachers, chores-and-work, faith, sports-and-hobbies, trouble-and-mischief
+- **Young adult** — 0 min across 0 session(s)
+  - not yet: leaving-home, further-education, first-jobs, military-service, friends, faith
+- **Meeting a spouse and marriage** — 30 min across 1 session(s)
+  - not yet: courtship, first-home
+- **Raising a young family** — 5 min across 1 session(s)
+  - not yet: kids-arrive, homes-and-moves, money-and-making-do, faith-and-parish, community, holidays-and-traditions
+  - only mentioned: work-and-career
+- **Mid-life** — 0 min across 0 session(s)
+  - not yet: work-and-career, kids-growing-up, kids-leave-home, community, health, travel, faith-and-parish
+- **Later life and retirement** — 0 min across 0 session(s)
+  - not yet: retirement, grandchildren, travel, losses, health, faith-and-parish, hobbies
+- **Reflections** — 0 min across 0 session(s)
+  - not yet: lessons-learned, proudest-moments, regrets, advice-for-family, how-the-world-changed, how-they-want-to-be-remembered
+
+## From the photos
+- Years with photos but no conversation yet: 1965, 1971–1979
+- Robert Example is in 1 photo(s) but hasn't come up in the conversations
+
+## Follow-ups from past sessions
+- (2026-10-12-01) Said Uncle Walt "was never the same"; didn't say more.
+- (2026-10-19-01) Ask about the army years
+
+## Things to double-check
+- (2026-10-19-01) Said 1960 for the wedding; the first session said 1961

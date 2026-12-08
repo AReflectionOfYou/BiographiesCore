@@ -1,0 +1,4 @@
+{
+  "about": "Public biography repos that carry a vendored copy of BiographiesCore. Private biography repos are not listed here, so their names stay private; each one checks for core releases on its own every week (templates/update-biographies-core.yml).",
+  "biographies": []
+}

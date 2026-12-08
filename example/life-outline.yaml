@@ -1,0 +1,55 @@
+# The shape of the subject's life, used by the dashboard to show what hasn't been talked about yet.
+# Edit freely: years are approximate placeholders until confirmed in the interviews.
+# Each stage lists "threads": things worth asking about in that stage. Session summaries tag
+# their segments with these same thread ids, so the dashboard can tell what's untouched.
+
+subject: Example Elder   # a fictional person
+interviewer: Interviewer
+birth_year: 1940        # placeholder — fix when known
+through_year: 2026      # last year the timeline should show
+
+stages:
+  - id: family-roots
+    label: Family roots (before they were born)
+    years: [1880, 1939]
+    threads: [parents, grandparents, immigration-and-origins, family-stories, hometown]
+
+  - id: early-childhood
+    label: Early childhood
+    years: [1940, 1946]
+    threads: [home, parents, siblings, first-memories, faith, war-years, play]
+
+  - id: school-years
+    label: School years
+    years: [1944, 1956]
+    threads: [school, teachers, friends, chores-and-work, faith, sports-and-hobbies, trouble-and-mischief]
+
+  - id: young-adult
+    label: Young adult
+    years: [1956, 1960]
+    threads: [leaving-home, further-education, first-jobs, military-service, friends, faith]
+
+  - id: courtship-and-marriage
+    label: Meeting a spouse and marriage
+    years: [1958, 1961]
+    threads: [meeting-spouse, courtship, wedding, first-home]
+
+  - id: young-family
+    label: Raising a young family
+    years: [1961, 1975]
+    threads: [kids-arrive, work-and-career, homes-and-moves, money-and-making-do, faith-and-parish, community, holidays-and-traditions]
+
+  - id: mid-life
+    label: Mid-life
+    years: [1975, 1995]
+    threads: [work-and-career, kids-growing-up, kids-leave-home, community, health, travel, faith-and-parish]
+
+  - id: later-life
+    label: Later life and retirement
+    years: [1995, 2026]
+    threads: [retirement, grandchildren, travel, losses, health, faith-and-parish, hobbies]
+
+  - id: reflections
+    label: Reflections
+    years: null          # not tied to years
+    threads: [lessons-learned, proudest-moments, regrets, advice-for-family, how-the-world-changed, how-they-want-to-be-remembered]

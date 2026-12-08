@@ -1,0 +1,23 @@
+# Where these photos came from. The export zip is the source; keep it safe.
+source_zip: sample.zip
+source_zip_sha256: 51c9b4007d26e9d2340bc195359f5fc6c347e3b87b1020738b689e04e4decb34
+bag_info:
+  Source-Organization: Rose Example
+  Contact-Name: Rose Example
+  Contact-Email: rose@example.test
+  Bagging-Date: '2026-11-20'
+  External-Description: 'Photo Stories archive for Sample photo stories: 3 photos
+    with their stories, the people in them, and everything recorded about them.'
+  Bag-Software-Agent: photostories-core samples 0.1.0 (photostories-core 0.1.0)
+  Bag-Group-Identifier: sample-photo-stories
+  Photo-Count: '3'
+  Bag-Size: 121 KB
+  Payload-Oxum: '121461.17'
+photos_in_export: 3
+photos:
+- 361dd881-aacc-4e8b-b944-c2abf0a2a558
+- f743322e-e800-46cd-8b25-2a36328b3c9d
+imported:
+- date: '2026-12-08'
+  added: 2
+  tool: biographies-core/photos.py

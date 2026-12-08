@@ -1,0 +1,131 @@
+{
+  "ai_extractions": [],
+  "contribution_versions": [],
+  "contributions": [
+    {
+      "audio_archive_path": null,
+      "audio_duration_s": null,
+      "audio_original_mime": null,
+      "audio_path": null,
+      "audio_sha256": null,
+      "client_created_at": "2026-11-20T15:00:00.000Z",
+      "contributor_id": "303a22e9-76d0-43da-8fef-2f8f2c9518a4",
+      "created_at": "2026-11-20T15:00:00.000Z",
+      "deleted_at": null,
+      "group_id": "1c74c0d5-145c-41da-8d44-6a1cf88c77a6",
+      "id": "2548d4cc-b3d2-44fa-8366-ca39e4725adf",
+      "kind": "story",
+      "parent_id": null,
+      "photo_id": "361dd881-aacc-4e8b-b944-c2abf0a2a558",
+      "prompt_text": "Tell the story of this photo.",
+      "story_cleanup": {
+        "method": "local"
+      },
+      "story_text": "We sailed every Sunday.",
+      "transcript": null,
+      "transcript_edited_text": null,
+      "transcript_model": null,
+      "typed_text": null,
+      "updated_at": "2026-11-20T15:00:00.000Z"
+    }
+  ],
+  "details": {
+    "caption": "Grandpa's sailboat",
+    "change_source": "person",
+    "date_edtf": "197X",
+    "date_text": "the 1970s",
+    "group_id": "1c74c0d5-145c-41da-8d44-6a1cf88c77a6",
+    "photo_id": "361dd881-aacc-4e8b-b944-c2abf0a2a558",
+    "updated_at": "2026-11-20T15:00:00.000Z",
+    "updated_by": "303a22e9-76d0-43da-8fef-2f8f2c9518a4"
+  },
+  "dublin_core": {
+    "creator": [
+      "Rose Example"
+    ],
+    "date": "197X",
+    "description": "We sailed every Sunday.",
+    "format": "image/jpeg",
+    "identifier": "361dd881-aacc-4e8b-b944-c2abf0a2a558",
+    "rights": "CC BY 4.0",
+    "source": "boat.jpg",
+    "title": "Grandpa's sailboat",
+    "type": "StillImage"
+  },
+  "edits": [],
+  "extraction_reviews": [],
+  "face_tag_history": [],
+  "faces": [],
+  "field_history": [
+    {
+      "certainty": null,
+      "changed_at": "2026-11-20T15:00:00.000Z",
+      "changed_by": "303a22e9-76d0-43da-8fef-2f8f2c9518a4",
+      "field": "caption",
+      "group_id": "1c74c0d5-145c-41da-8d44-6a1cf88c77a6",
+      "id": "a0918e21-d17f-4f81-88f6-f16e2bad69f4",
+      "new_value": "Grandpa's sailboat",
+      "old_value": null,
+      "photo_id": "361dd881-aacc-4e8b-b944-c2abf0a2a558",
+      "source": "person"
+    },
+    {
+      "certainty": null,
+      "changed_at": "2026-11-20T15:00:00.000Z",
+      "changed_by": "303a22e9-76d0-43da-8fef-2f8f2c9518a4",
+      "field": "date_text",
+      "group_id": "1c74c0d5-145c-41da-8d44-6a1cf88c77a6",
+      "id": "9bf9ad6d-a465-4c9f-80e0-0d6aa686dc00",
+      "new_value": "the 1970s",
+      "old_value": null,
+      "photo_id": "361dd881-aacc-4e8b-b944-c2abf0a2a558",
+      "source": "person"
+    },
+    {
+      "certainty": null,
+      "changed_at": "2026-11-20T15:00:00.000Z",
+      "changed_by": "303a22e9-76d0-43da-8fef-2f8f2c9518a4",
+      "field": "date_edtf",
+      "group_id": "1c74c0d5-145c-41da-8d44-6a1cf88c77a6",
+      "id": "9bf7beb4-9d29-49e5-b6dd-d2c6bdba19d1",
+      "new_value": "197X",
+      "old_value": null,
+      "photo_id": "361dd881-aacc-4e8b-b944-c2abf0a2a558",
+      "source": "person"
+    }
+  ],
+  "files": {
+    "audio": {},
+    "original": "original.jpg"
+  },
+  "people_in_photo": [],
+  "photo": {
+    "collection_id": "750942cd-5dc4-4708-9869-07790774a16a",
+    "created_at": "2026-11-20T15:00:01.000Z",
+    "created_by": "303a22e9-76d0-43da-8fef-2f8f2c9518a4",
+    "crop_params": null,
+    "derived_path": null,
+    "event_id": null,
+    "group_id": "1c74c0d5-145c-41da-8d44-6a1cf88c77a6",
+    "hidden": false,
+    "id": "361dd881-aacc-4e8b-b944-c2abf0a2a558",
+    "original_bytes": 21671,
+    "original_filename": "boat.jpg",
+    "original_mime": "image/jpeg",
+    "original_path": "photos/361dd881-aacc-4e8b-b944-c2abf0a2a558/original.jpg",
+    "original_sha256": "a5516795c70488b658c53c522b6b10c72c5951f7895d2bb9e2779a8fb07e81aa",
+    "source_mode": "existing"
+  },
+  "provenance": {
+    "app": {
+      "name": "photostories-core",
+      "version": "0.1.0"
+    },
+    "copied_at": "2026-11-20T15:00:01.000Z",
+    "copy_size": "full",
+    "max_long_edge": null,
+    "source_filename": "boat.jpg",
+    "source_path": "samples/images/boat.jpg"
+  },
+  "schema_version": "2"
+}

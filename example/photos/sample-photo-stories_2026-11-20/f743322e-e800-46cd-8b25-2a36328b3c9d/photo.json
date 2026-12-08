@@ -1,0 +1,227 @@
+{
+  "ai_extractions": [],
+  "contribution_versions": [],
+  "contributions": [
+    {
+      "audio_archive_path": null,
+      "audio_duration_s": null,
+      "audio_original_mime": null,
+      "audio_path": null,
+      "audio_sha256": null,
+      "client_created_at": "2026-11-20T15:00:00.000Z",
+      "contributor_id": "303a22e9-76d0-43da-8fef-2f8f2c9518a4",
+      "created_at": "2026-11-20T15:00:00.000Z",
+      "deleted_at": null,
+      "group_id": "1c74c0d5-145c-41da-8d44-6a1cf88c77a6",
+      "id": "346225fc-2ee2-4573-a600-bb9dcaddbce5",
+      "kind": "story",
+      "parent_id": null,
+      "photo_id": "f743322e-e800-46cd-8b25-2a36328b3c9d",
+      "prompt_text": "Tell the story of this photo.",
+      "story_cleanup": {
+        "method": "local"
+      },
+      "story_text": "This is the house we grew up in.",
+      "transcript": "um so this is the the house we grew up in",
+      "transcript_edited_text": null,
+      "transcript_model": "whisper-small",
+      "typed_text": null,
+      "updated_at": "2026-11-20T15:00:00.000Z"
+    }
+  ],
+  "details": {
+    "caption": "The red house on Elm Street",
+    "change_source": "person",
+    "date_certainty": "likely",
+    "date_edtf": "1965-22",
+    "date_text": "summer of 1965",
+    "group_id": "1c74c0d5-145c-41da-8d44-6a1cf88c77a6",
+    "notes": "Painted red in 1964.",
+    "photo_id": "f743322e-e800-46cd-8b25-2a36328b3c9d",
+    "place_text": "Elm Street, Springfield",
+    "updated_at": "2026-11-20T15:00:00.000Z",
+    "updated_by": "303a22e9-76d0-43da-8fef-2f8f2c9518a4"
+  },
+  "dublin_core": {
+    "coverage": "Elm Street, Springfield",
+    "creator": [
+      "Rose Example"
+    ],
+    "date": "1965-22",
+    "description": "This is the house we grew up in.",
+    "format": "image/jpeg",
+    "identifier": "f743322e-e800-46cd-8b25-2a36328b3c9d",
+    "rights": "CC BY 4.0",
+    "source": "house.jpg",
+    "subject": [
+      "Robert Example"
+    ],
+    "title": "The red house on Elm Street",
+    "type": "StillImage"
+  },
+  "edits": [
+    {
+      "action": "crop",
+      "at": "2026-11-20T15:00:00.000Z",
+      "params": {
+        "h": 1,
+        "w": 1,
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "extraction_reviews": [],
+  "face_tag_history": [
+    {
+      "changed_at": "2026-11-20T15:00:00.000Z",
+      "changed_by": "303a22e9-76d0-43da-8fef-2f8f2c9518a4",
+      "face_id": "aedf6ad4-19fe-4ad9-8a9a-a5744fdcb7b8",
+      "group_id": "1c74c0d5-145c-41da-8d44-6a1cf88c77a6",
+      "id": "5e017b50-5f7b-4aef-8055-950cfd87586d",
+      "new_certainty": null,
+      "new_person_id": "f1d5cdb2-eeb8-49e5-967c-52d7f8d7f4bc",
+      "old_certainty": null,
+      "old_person_id": null,
+      "source": "person"
+    }
+  ],
+  "faces": [
+    {
+      "bbox_h": 0.12,
+      "bbox_w": 0.08,
+      "bbox_x": 0.45,
+      "bbox_y": 0.6,
+      "created_at": "2026-11-20T15:00:00.000Z",
+      "created_by": "303a22e9-76d0-43da-8fef-2f8f2c9518a4",
+      "detector": "test",
+      "detector_confidence": null,
+      "dismissed": false,
+      "group_id": "1c74c0d5-145c-41da-8d44-6a1cf88c77a6",
+      "id": "aedf6ad4-19fe-4ad9-8a9a-a5744fdcb7b8",
+      "image": "front",
+      "person_id": "f1d5cdb2-eeb8-49e5-967c-52d7f8d7f4bc",
+      "photo_id": "f743322e-e800-46cd-8b25-2a36328b3c9d",
+      "tag_certainty": null,
+      "tagged_at": "2026-11-20T15:00:00.000Z",
+      "tagged_by": "303a22e9-76d0-43da-8fef-2f8f2c9518a4"
+    }
+  ],
+  "field_history": [
+    {
+      "certainty": null,
+      "changed_at": "2026-11-20T15:00:00.000Z",
+      "changed_by": "303a22e9-76d0-43da-8fef-2f8f2c9518a4",
+      "field": "caption",
+      "group_id": "1c74c0d5-145c-41da-8d44-6a1cf88c77a6",
+      "id": "3d40ad93-5fa5-4568-977b-c47cdcdf991b",
+      "new_value": "The red house on Elm Street",
+      "old_value": null,
+      "photo_id": "f743322e-e800-46cd-8b25-2a36328b3c9d",
+      "source": "person"
+    },
+    {
+      "certainty": "likely",
+      "changed_at": "2026-11-20T15:00:00.000Z",
+      "changed_by": "303a22e9-76d0-43da-8fef-2f8f2c9518a4",
+      "field": "date_text",
+      "group_id": "1c74c0d5-145c-41da-8d44-6a1cf88c77a6",
+      "id": "590573e0-2bdd-4fb5-be57-42d10831c09e",
+      "new_value": "summer of 1965",
+      "old_value": null,
+      "photo_id": "f743322e-e800-46cd-8b25-2a36328b3c9d",
+      "source": "person"
+    },
+    {
+      "certainty": null,
+      "changed_at": "2026-11-20T15:00:00.000Z",
+      "changed_by": "303a22e9-76d0-43da-8fef-2f8f2c9518a4",
+      "field": "date_edtf",
+      "group_id": "1c74c0d5-145c-41da-8d44-6a1cf88c77a6",
+      "id": "9b87318c-da4a-4502-8408-4ebe38691b2a",
+      "new_value": "1965-22",
+      "old_value": null,
+      "photo_id": "f743322e-e800-46cd-8b25-2a36328b3c9d",
+      "source": "person"
+    },
+    {
+      "certainty": null,
+      "changed_at": "2026-11-20T15:00:00.000Z",
+      "changed_by": "303a22e9-76d0-43da-8fef-2f8f2c9518a4",
+      "field": "place_text",
+      "group_id": "1c74c0d5-145c-41da-8d44-6a1cf88c77a6",
+      "id": "24ee753e-1074-40cd-a05a-4d4857537428",
+      "new_value": "Elm Street, Springfield",
+      "old_value": null,
+      "photo_id": "f743322e-e800-46cd-8b25-2a36328b3c9d",
+      "source": "person"
+    },
+    {
+      "certainty": null,
+      "changed_at": "2026-11-20T15:00:00.000Z",
+      "changed_by": "303a22e9-76d0-43da-8fef-2f8f2c9518a4",
+      "field": "notes",
+      "group_id": "1c74c0d5-145c-41da-8d44-6a1cf88c77a6",
+      "id": "2a339023-30ed-4603-97f3-4c616916af77",
+      "new_value": "Painted red in 1964.",
+      "old_value": null,
+      "photo_id": "f743322e-e800-46cd-8b25-2a36328b3c9d",
+      "source": "person"
+    }
+  ],
+  "files": {
+    "audio": {},
+    "image": "image.jpg",
+    "original": "original.jpg",
+    "thumb": "thumb.jpg"
+  },
+  "people_in_photo": [
+    {
+      "added_at": "2026-11-20T15:00:00.000Z",
+      "added_by": "303a22e9-76d0-43da-8fef-2f8f2c9518a4",
+      "certainty": null,
+      "face_id": "aedf6ad4-19fe-4ad9-8a9a-a5744fdcb7b8",
+      "group_id": "1c74c0d5-145c-41da-8d44-6a1cf88c77a6",
+      "id": "c246c32c-86bb-4da4-b926-c4a2d9b1dd43",
+      "person_id": "f1d5cdb2-eeb8-49e5-967c-52d7f8d7f4bc",
+      "photo_id": "f743322e-e800-46cd-8b25-2a36328b3c9d",
+      "removed_at": null,
+      "removed_by": null,
+      "source": "person"
+    }
+  ],
+  "photo": {
+    "collection_id": "750942cd-5dc4-4708-9869-07790774a16a",
+    "created_at": "2026-11-20T15:00:00.000Z",
+    "created_by": "303a22e9-76d0-43da-8fef-2f8f2c9518a4",
+    "crop_params": {
+      "h": 1,
+      "w": 1,
+      "x": 0,
+      "y": 0
+    },
+    "derived_path": null,
+    "event_id": null,
+    "group_id": "1c74c0d5-145c-41da-8d44-6a1cf88c77a6",
+    "hidden": false,
+    "id": "f743322e-e800-46cd-8b25-2a36328b3c9d",
+    "original_bytes": 21365,
+    "original_filename": "house.jpg",
+    "original_mime": "image/jpeg",
+    "original_path": "photos/f743322e-e800-46cd-8b25-2a36328b3c9d/original.jpg",
+    "original_sha256": "bbdc69af1cc0ad6546852d8add7a1d148606caa037704818c0c4bb68c3ad7ca5",
+    "source_mode": "existing"
+  },
+  "provenance": {
+    "app": {
+      "name": "photostories-core",
+      "version": "0.1.0"
+    },
+    "copied_at": "2026-11-20T15:00:00.000Z",
+    "copy_size": "full",
+    "max_long_edge": null,
+    "source_filename": "house.jpg",
+    "source_path": "samples/images/house.jpg"
+  },
+  "schema_version": "2"
+}

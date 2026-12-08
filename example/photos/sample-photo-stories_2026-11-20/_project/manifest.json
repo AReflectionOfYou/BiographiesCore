@@ -1,0 +1,25 @@
+{
+  "contents": "the whole project",
+  "counts": {
+    "collections": 1,
+    "contributions": 2,
+    "faces": 1,
+    "people": 1,
+    "photos": 3,
+    "recordings": 0
+  },
+  "exported_at": "2026-11-20T15:00:00.000Z",
+  "generator": {
+    "name": "photostories-core samples",
+    "version": "0.1.0"
+  },
+  "include_removed": false,
+  "library": {
+    "name": "photostories-core",
+    "version": "0.1.0"
+  },
+  "schema_version": "2",
+  "scope": {
+    "kind": "group"
+  }
+}

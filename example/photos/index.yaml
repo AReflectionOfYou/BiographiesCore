@@ -1,0 +1,47 @@
+# Derived from photos/*/ by biographies-core/photos.py; don't edit.
+generated_by:
+  step: photo_index
+  tool: biographies-core/photos.py
+  date: '2026-12-08'
+photos:
+- id: 361dd881-aacc-4e8b-b944-c2abf0a2a558
+  export: sample-photo-stories_2026-11-20
+  file: photos/sample-photo-stories_2026-11-20/361dd881-aacc-4e8b-b944-c2abf0a2a558/original.jpg
+  thumb: null
+  caption: Grandpa's sailboat
+  date_text: the 1970s
+  date_edtf: 197X
+  years:
+  - 1970
+  - 1979
+  date_certainty: null
+  place: null
+  event: null
+  notes: null
+  people: []
+  stories:
+  - kind: story
+    text: We sailed every Sunday.
+    audio: null
+    teller: 303a22e9-76d0-43da-8fef-2f8f2c9518a4
+- id: f743322e-e800-46cd-8b25-2a36328b3c9d
+  export: sample-photo-stories_2026-11-20
+  file: photos/sample-photo-stories_2026-11-20/f743322e-e800-46cd-8b25-2a36328b3c9d/image.jpg
+  thumb: photos/sample-photo-stories_2026-11-20/f743322e-e800-46cd-8b25-2a36328b3c9d/thumb.jpg
+  caption: The red house on Elm Street
+  date_text: summer of 1965
+  date_edtf: 1965-22
+  years:
+  - 1965
+  - 1965
+  date_certainty: likely
+  place: Elm Street, Springfield
+  event: null
+  notes: Painted red in 1964.
+  people:
+  - Robert Example
+  stories:
+  - kind: story
+    text: This is the house we grew up in.
+    audio: null
+    teller: 303a22e9-76d0-43da-8fef-2f8f2c9518a4
