@@ -16,6 +16,8 @@ photos and derived files.
 8. **The manuscript**: the format and its checker (`manuscript.py`), an outline and chapter drafts
    (`prompts/build-outline.md`, `prompts/draft-chapter.md`). Done in 0.2.
 9. **Story prompts and the interview helper** (`prompts/story-prompts.yaml`, `prep_call.py`). Done in 0.2.
+10. **Exports** (0.3): website, print PDFs, audio archive, and the forwarding pages behind the QR codes
+    (`export_site.py`, `export_pdf.py`, `export_audio.py`, `export_links.py`).
 
 ## Next
 
@@ -46,7 +48,7 @@ then edited by people. It is kept as plain text so every export is made from one
 - Edits by hand are expected. Regeneration after a tool upgrade proposes changes as a pull
   request instead of overwriting human edits.
 
-### Exports
+### Exports (done in 0.3)
 
 All made from the manuscript, photos and audio, by tools in the core:
 
@@ -77,7 +79,7 @@ A printed book may outlive any web host. So:
 The address is a setting, `link_base` in `publishing.yaml` (defaults in
 `biographies-core/publishing.defaults.yaml`). It starts as the A Reflection of You site, which
 holds only the small forwarding pages; the audio itself is hosted elsewhere, so no GitHub repo
-grows large. Still to choose: where the audio is hosted first.
+grows large. Where the audio is hosted first (`audio_hosts`) can stay undefined until it is chosen.
 
 ### More exports to consider
 
