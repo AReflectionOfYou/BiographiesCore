@@ -1,0 +1,6 @@
+# Follow-ups and things to double-check that are settled, so the dashboard and prep_call.py stop
+# listing them. Give the `id` the dashboard shows, or `match`: a few words the item contains.
+resolved:
+  - match: Ask about the army years
+    answer: He never served; he was a farm deferment. (Fictional.)
+    date: 2026-12-08

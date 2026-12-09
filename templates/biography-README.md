@@ -44,7 +44,8 @@ summary for it use the same name. List each one in `audio/SOURCES.yaml` with who
    `biographies-core/prompts/summarize-session.md`.
 4. **Rebuild the map.** `python3 biographies-core/build_dashboard.py`, then open `dashboard/index.html`.
    Before the next call, `python3 biographies-core/prep_call.py` writes `dashboard/next-call.md`:
-   a short list of questions for the biggest gaps, follow-ups and things to double-check.
+   a short list of questions for the biggest gaps, people with no story yet, follow-ups and things
+   to double-check. When something is settled, add its id to `resolved.yaml` so it stops coming back.
 5. **Commit.** In GitHub Desktop, write a short summary ("Session 2026-10-12-01") and click
    **Commit to main**, then **Push origin**.
 

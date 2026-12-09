@@ -4,6 +4,23 @@ Every release is a version tag (`v0.1.0`) with a section here. Biography repos r
 they carry in `biographies-core/VERSION`. A breaking change, one that needs a biography repo to
 change its own files, is marked **Breaking** with the steps to follow.
 
+## 0.3.1
+
+Better at finding gaps and next topics:
+
+- Years: the story map and gaps list now count a year as covered only when it has some real
+  detail. A segment spanning more than 12 years counts as a passing mention of each year, and its
+  minutes go to none of them. "Years not yet discussed" becomes "Years with no real detail yet".
+- `resolved.yaml`: settled follow-ups and checks, by id or by matching words, drop off the dashboard
+  and the before-the-call list. Every follow-up and check now shows a short id.
+- Follow-ups and checks are merged across sessions when worded alike, and ranked: raised in more
+  sessions first, then most recent. Quick checks now come from all sessions, not just the latest.
+- New lists: people named but with no story yet, and facts from the owner's notes
+  (`corrections.yaml` or `notes.yaml`) not yet told on a recording. Both feed `prep_call.py`.
+
+Nothing to change in a biography repo. Start a `resolved.yaml` when something is settled (see the
+example's).
+
 ## 0.3.0
 
 - **Exports**, all made from the manuscript, photos and audio into `exports/` (ignored by git):

@@ -15,6 +15,7 @@ of the subject and the interviewer are in `life-outline.yaml`.
 - Review workflow: `python3 biographies-core/review_derived.py`, then regenerate what it lists, in order.
 - Exports: `biographies-core/export_site.py`, `export_pdf.py`, `export_audio.py`, `export_links.py` write to `exports/`
   (not committed). Commit `manuscript/clips.yaml`; never change a clip id in it.
+- Settled follow-ups and checks go in `resolved.yaml` (by the id the dashboard shows, with the answer and date).
 - Before a call: `python3 biographies-core/prep_call.py` (add `--narrator <id>` when there are several).
 - The manuscript (`manuscript/`) is edited by people. Draft with `biographies-core/prompts/draft-chapter.md`; never
   overwrite an existing chapter: propose changes on a branch as a pull request. Run
