@@ -45,3 +45,22 @@ photos:
     text: This is the house we grew up in.
     audio: null
     teller: 303a22e9-76d0-43da-8fef-2f8f2c9518a4
+- id: home-farm-map
+  export: loose
+  kind: map
+  file: photos/loose/home-farm-map/HomeFarmMap.png
+  thumb: null
+  caption: The home farm, marked in red, on a map of the 1950s.
+  date_text: 1950s
+  date_edtf: null
+  years:
+  - 1950
+  - 1959
+  date_certainty: null
+  place: The home farm
+  places:
+  - The home farm
+  event: null
+  notes: A drawn placeholder map for the example (fictional).
+  people: []
+  stories: []

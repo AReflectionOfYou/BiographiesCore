@@ -17,14 +17,20 @@ audio/                 source: the recordings, never edited
 transcripts/raw/       derived: machine transcript with timestamps
 transcripts/clean/     derived: readable transcript, speakers labeled, timestamps kept
 summaries/             derived: one short summary per session, tagged by years and life stage
-photos/                chosen photos from Photo Stories exports, and index.yaml (derived)
-life-outline.yaml      the shape of the person's life: stages, rough years, things worth asking about
-dashboard/             derived: the story map (index.html), gaps.md, derived-status.md
+photos/                chosen photos from Photo Stories exports, loose photos and maps (photos/loose/),
+                       and index.yaml (derived)
+life-outline.yaml      the shape of the person's life: stages, rough years, things worth asking about,
+                       and the narrators (who tells the story)
+people.yaml            the people in the biography: names, other names, relationship
+manuscript/            the written biography: outline.yaml and chapters (01-roots.md, ...), edited by people
+dashboard/             derived: the story map (index.html), gaps.md, next-call.md, derived-status.md,
+                       manuscript-status.md
 biographies-core/      shared tools from BiographiesCore (updated by pull request; don't edit here)
 ```
 
 Name each recording by date and order, for example `2026-10-12-01.m4a`. The transcript and
-summary for it use the same name.
+summary for it use the same name. List each one in `audio/SOURCES.yaml` with who told the story
+(`narrator:`, an id from `narrators` in `life-outline.yaml`).
 
 ## Adding a new conversation
 
@@ -37,7 +43,8 @@ summary for it use the same name.
    `biographies-core/prompts/clean-transcript.md` and then summarize it using
    `biographies-core/prompts/summarize-session.md`.
 4. **Rebuild the map.** `python3 biographies-core/build_dashboard.py`, then open `dashboard/index.html`.
-   Before the next call, `dashboard/gaps.md` is the short list of what to ask about.
+   Before the next call, `python3 biographies-core/prep_call.py` writes `dashboard/next-call.md`:
+   a short list of questions for the biggest gaps, follow-ups and things to double-check.
 5. **Commit.** In GitHub Desktop, write a short summary ("Session 2026-10-12-01") and click
    **Commit to main**, then **Push origin**.
 
@@ -55,6 +62,23 @@ biography needs:
    Run it again later with more photos; it adds to what's there.
 3. Rebuild the map. Years with photos but no conversation, and people in photos who haven't come
    up, appear under **From the photos**: good things to ask about next time.
+
+## Adding loose photos and maps
+
+For images that aren't from Photo Stories (a scan, a screenshot, a map someone marked up):
+`python3 biographies-core/photos.py add <files or a folder>` (add `--kind map` for maps) copies
+each into `photos/loose/` with a `photo.yaml` to fill in: caption, date, place, people, and for a
+map the `places` it shows. For a big folder, `photos.py browse <folder>` makes the same picker page.
+
+## Writing the biography
+
+1. Ask Claude to propose an outline with `biographies-core/prompts/build-outline.md`. It writes
+   `manuscript/outline.yaml`; edit it until the chapters feel right.
+2. Ask Claude to draft one chapter at a time with `biographies-core/prompts/draft-chapter.md`.
+   Then edit the chapter by hand as much as you like: your edits always win. A redraft comes as a
+   pull request for you to review, never as an overwrite.
+3. `python3 biographies-core/manuscript.py check` checks the photo, clip and people markers and
+   lists paragraphs with no source note. `manuscript.py people` writes the index of people.
 
 ## Keeping derived content current
 

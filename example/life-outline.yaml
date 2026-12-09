@@ -8,6 +8,15 @@ interviewer: Interviewer
 birth_year: 1940        # placeholder — fix when known
 through_year: 2026      # last year the timeline should show
 
+# Who tells the story: the subject himself, and (in one session) his younger sister.
+narrators:
+  - id: subject
+    name: Example Elder
+    relationship: self
+  - id: sister
+    name: Example Sister
+    relationship: younger sister
+
 stages:
   - id: family-roots
     label: Family roots (before they were born)

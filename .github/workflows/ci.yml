@@ -1,7 +1,7 @@
 name: CI
 
-# Builds the example biography's dashboard and derived-content report, so a change that breaks
-# the tools is caught before a release.
+# Builds the example biography (story map, derived-content report, manuscript check, index of people,
+# and the before-a-call list), so a change that breaks the tools is caught before a release.
 on:
   push:
     branches: [main]
@@ -25,4 +25,8 @@ jobs:
           cp -r biographies-core example/biographies-core
           python example/biographies-core/build_dashboard.py
           python example/biographies-core/review_derived.py
+          python example/biographies-core/manuscript.py check
+          python example/biographies-core/manuscript.py people
+          python example/biographies-core/prep_call.py
+          python example/biographies-core/prep_call.py --narrator sister
           rm -rf example/biographies-core

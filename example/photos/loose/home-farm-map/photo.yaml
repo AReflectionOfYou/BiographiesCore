@@ -1,0 +1,19 @@
+# A loose image (not from Photo Stories). The image file is the source; never edit it.
+# Fill in what you know; leave the rest empty. date: a year, "1950s", or a range "1948/1952".
+# places: for a map, the places it shows (names as the summaries use them).
+id: home-farm-map
+file: HomeFarmMap.png
+original_name: HomeFarmMap.png
+sha256: 56ab478edb4c85cd52ea35c2be9b9aa5a5c8fd90609972ae83dff4c6ef912f5c
+kind: map
+made_from: A drawn placeholder map for the example (fictional).
+date: 1950s
+date_inferred: false
+date_note: null
+place: The home farm
+places: [The home farm]
+caption: The home farm, marked in red, on a map of the 1950s.
+people: []
+added:
+  date: '2026-12-08'
+  tool: biographies-core/photos.py

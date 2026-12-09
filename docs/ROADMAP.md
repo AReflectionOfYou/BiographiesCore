@@ -4,18 +4,22 @@ What the core does today, and the tools planned next. Everything here belongs in
 none of it is about a particular person; each biography repo holds only its own recordings,
 photos and derived files.
 
-## Today (0.1)
+## Today (0.2)
 
 1. **Transcribe** recordings into timestamped raw transcripts (`transcribe.py`).
 2. **Clean** transcripts: speakers labeled, timestamps kept, the speaker's words kept (`prompts/clean-transcript.md`).
-3. **Summarize** each session: years, life stages, people, places, follow-ups (`prompts/summarize-session.md`).
-4. **Map coverage**: the story map and gaps list (`build_dashboard.py`).
-5. **Photos** from Photo Stories exports: pick, verify, import, show on the map (`photos.py`).
+3. **Summarize** each session: years, life stages, people, places, follow-ups, who told it (`prompts/summarize-session.md`).
+4. **Map coverage**: the story map and gaps list, by narrator when there are several (`build_dashboard.py`).
+5. **Photos** from Photo Stories exports, and loose photos and maps: pick, verify, import, show on the map (`photos.py`).
 6. **Review** derived files against the current toolchain (`review_derived.py`, `toolchain.yaml`).
+7. **Several narrators**: below, done in 0.2.
+8. **The manuscript**: the format and its checker (`manuscript.py`), an outline and chapter drafts
+   (`prompts/build-outline.md`, `prompts/draft-chapter.md`). Done in 0.2.
+9. **Story prompts and the interview helper** (`prompts/story-prompts.yaml`, `prep_call.py`). Done in 0.2.
 
 ## Next
 
-### Several narrators
+### Several narrators (done in 0.2)
 
 A biography of someone who can no longer be interviewed, told through the memories of the people
 who knew them: a spouse, siblings, friends. The same tools, with three additions:
@@ -30,7 +34,7 @@ who knew them: a spouse, siblings, friends. The same tools, with three additions
 Consent: whoever records a narrator gets their agreement first. Audio handed to the tools is
 treated as consented.
 
-### The manuscript
+### The manuscript (done in 0.2)
 
 The written biography is itself derived: drafted from transcripts, summaries and photo stories,
 then edited by people. It is kept as plain text so every export is made from one place:
@@ -86,7 +90,5 @@ grows large. Still to choose: where the audio is hosted first.
 
 ## Later
 
-- **Story prompts** deck: starter questions with follow-ups, by life stage.
-- **Interview helper**: before a call, a short list drawn from gaps, follow-ups and photo years.
-- **Biography builder**: proposes an outline from the summaries, refines it with the interviewer,
-  and drafts chapters in the narrators' own words.
+- **Biography builder, next steps**: refine the outline with the interviewer in conversation, and
+  suggest which gaps would most improve a thin chapter.

@@ -3,10 +3,21 @@
 # Each stage lists "threads": things worth asking about in that stage. Session summaries tag
 # their segments with these same thread ids, so the dashboard can tell what's untouched.
 
-subject: <Name>         # how the person is named on the dashboard and in transcripts
+subject: <Name>         # the person the biography is about, as named on the dashboard
 interviewer: <Name>     # who asks the questions
 birth_year: 1940        # placeholder — fix when known
 through_year: 2026      # last year the timeline should show
+
+# Who tells the story. The subject is one narrator when they can be interviewed (relationship: self);
+# for someone who can't be, list the people whose memories the biography comes from.
+# audio/SOURCES.yaml and every summary name a narrator by its id.
+narrators:
+  - id: subject
+    name: <Name>
+    relationship: self
+  # - id: sister
+  #   name: <Name>
+  #   relationship: younger sister
 
 stages:
   - id: family-roots
