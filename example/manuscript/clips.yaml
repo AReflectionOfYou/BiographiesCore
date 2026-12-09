@@ -1,0 +1,10 @@
+# Clip ids for the audio clips in the manuscript. Made by the export tools; commit this file.
+# Never change an id: printed QR codes and links use them. A clip whose start or end
+# changes gets a new id; old ids stay here so their links keep working.
+clips:
+- id: 5hq62puazw
+  key: 2026-10-12-01 4-12
+  audio: 2026-10-12-01
+  at: 00:04-00:12
+  quote: Oh, it was cold. Five of us boys in two rooms.
+  added: '2026-12-08'

@@ -80,6 +80,15 @@ map the `places` it shows. For a big folder, `photos.py browse <folder>` makes t
 3. `python3 biographies-core/manuscript.py check` checks the photo, clip and people markers and
    lists paragraphs with no source note. `manuscript.py people` writes the index of people.
 
+## Exports
+
+Once there are chapters: `python3 biographies-core/export_site.py` (the website, as a zip to keep
+or share), `export_pdf.py` (print-ready PDFs), `export_audio.py` (every recording and clip, for
+keeping) and `export_links.py` (the forwarding pages behind the QR codes). They write to
+`exports/`, which isn't committed. Commit `manuscript/clips.yaml` when they change it: the QR
+codes depend on it. Where the audio is hosted (`audio_hosts` in `publishing.yaml`) can stay
+undefined until it's chosen.
+
 ## Keeping derived content current
 
 The tools and the toolchain (`biographies-core/toolchain.yaml`: which model and prompt version is

@@ -1,7 +1,7 @@
 name: CI
 
 # Builds the example biography (story map, derived-content report, manuscript check, index of people,
-# and the before-a-call list), so a change that breaks the tools is caught before a release.
+# the before-a-call list, and every export), so a change that breaks the tools is caught before a release.
 on:
   push:
     branches: [main]
@@ -16,7 +16,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install pyyaml
+      - run: pip install pyyaml segno
+      - name: Tools for the exports (ffmpeg, Ghostscript; Chrome is on the runner)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg ghostscript
       - name: Byte-compile the tools
         run: python -m py_compile biographies-core/*.py
       - name: Build the example
@@ -29,4 +31,10 @@ jobs:
           python example/biographies-core/manuscript.py people
           python example/biographies-core/prep_call.py
           python example/biographies-core/prep_call.py --narrator sister
+          python example/biographies-core/export_site.py
+          python example/biographies-core/export_pdf.py
+          python example/biographies-core/export_audio.py
+          python example/biographies-core/export_links.py
+          git diff --exit-code example/manuscript/clips.yaml  # clip ids must never change
+          rm -rf example/exports
           rm -rf example/biographies-core

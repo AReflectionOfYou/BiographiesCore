@@ -4,6 +4,27 @@ Every release is a version tag (`v0.1.0`) with a section here. Biography repos r
 they carry in `biographies-core/VERSION`. A breaking change, one that needs a biography repo to
 change its own files, is marked **Breaking** with the steps to follow.
 
+## 0.3.0
+
+- **Exports**, all made from the manuscript, photos and audio into `exports/` (ignored by git):
+  - `export_site.py`: the biography as a static website, as a validated BagIt zip with a
+    `START HERE.html`. Chapters, photos, highlight boxes, play buttons for clips and recorded photo
+    stories, a timeline, an index of people; light and dark; phone and desktop; works from disk.
+  - `export_pdf.py`: print PDFs in US Letter, A4, 6×9, 8.5×11 and 8×10 in (bound sizes with
+    1/8 in bleed and mirrored binding margins), page numbers, chapters starting on a right-hand
+    page, a QR code beside each clip, and a PDF/A-2b copy (Ghostscript). Rendered by headless Chrome.
+  - `export_audio.py`: originals, FLAC and AAC copies of every recording, and every clip, with
+    checksums, as a BagIt zip.
+  - `export_links.py`: the forwarding pages behind `link_base` + clip id.
+- Clip ids are random and lasting, kept in `manuscript/clips.yaml`.
+- `audio_hosts` may be left undefined: the exports all work, and forwarding pages say the
+  recording isn't online yet. New settings `book_title` and `book_subtitle`.
+- The example's audio is now 30 seconds of generated tone, so its clip can be cut. CI installs
+  ffmpeg and Ghostscript and runs every export.
+
+Nothing to change in a biography repo. Add `exports/` to its `.gitignore` (as in
+`templates/gitignore`), and commit `manuscript/clips.yaml` once the exports make it.
+
 ## 0.2.0
 
 - **Several narrators.** `life-outline.yaml` gains `narrators` (id, name, relationship; `self`

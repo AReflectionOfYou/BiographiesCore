@@ -1,14 +1,15 @@
 # The recordings in this folder and where each came from. Source files: never edit them.
-# (Fictional: the example's audio files are tiny placeholders.)
+# (Fictional: the example's audio files are 30-second generated tones, no voices. The summaries describe longer
+# conversations; only the manuscript's clip has to fall inside the 30 seconds.)
 # narrator: an id from life-outline.yaml narrators.
 recordings:
   - file: 2026-10-12-01.m4a
     recorded: 2026-10-12
-    duration_seconds: 2520
+    duration_seconds: 30
     narrator: subject
     interviewer: Interviewer
   - file: 2026-10-19-01.m4a
     recorded: 2026-10-19
-    duration_seconds: 3300
+    duration_seconds: 30
     narrator: sister
     interviewer: Interviewer

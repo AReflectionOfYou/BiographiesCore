@@ -34,6 +34,10 @@ as transcription and writing tools get better. Every derived file records what m
 | `prompts/draft-chapter.md` | How Claude drafts one chapter in the narrators' own words, with a source note on every paragraph, clips and photos. Human edits win: a redraft is proposed as a pull request, never overwritten. |
 | `prompts/story-prompts.yaml` | Starter questions with follow-ups, by life stage and thread, worded for the subject and for someone remembering them. |
 | `prep_call.py` | Before a call: picks the most useful questions from the gaps, thin threads, latest follow-ups, photo years and things to double-check. Writes `dashboard/next-call.md`. |
+| `export_site.py` | The biography as a static website (chapters, photos, highlight boxes, play buttons for clips and photo stories; navigation by chapter, timeline and people; light and dark; phone and desktop), delivered as a BagIt zip with a `START HERE.html`. Works from disk with no server. |
+| `export_pdf.py` | Print-ready PDFs: US Letter and A4 for home printing; 6×9, 8.5×11 and 8×10 in for bound printing, with bleed and binding margins; a QR code beside each clip; a PDF/A copy for keeping. Rendered by headless Chrome. |
+| `export_audio.py` | Every recording as the original, FLAC (keeping) and AAC (listening), plus every clip, with checksums, as a BagIt zip. |
+| `export_links.py` | The small forwarding pages behind every QR code and audio link (`link_base` + clip id), pointing at the audio host, or saying "not online yet" while no host is set. |
 | `review_derived.py` | Compares every derived file's `generated_by` with `toolchain.yaml` and lists what to regenerate, in order, and which chapters a redraft might improve. Writes `dashboard/derived-status.md`. |
 | `toolchain.yaml` | The best tools currently used for each step, the budget policy, and how often to review. |
 | `life-outline.template.yaml` | A starting outline of life stages and threads worth asking about, and the narrators. |
@@ -85,8 +89,23 @@ front matter (`title`, `years`, `stages`). A few markers carry what Markdown can
 `python3 biographies-core/manuscript.py check` validates all of it. The website and print
 exports (next) are made from these files.
 
-What comes next (website and print exports, lasting audio with QR codes) is in
-[docs/ROADMAP.md](docs/ROADMAP.md).
+## Exports
+
+All made from the manuscript, photos and audio into `exports/` (not committed; it is rebuilt any
+time). Each clip gets a random, lasting id, kept in `manuscript/clips.yaml` (commit that file:
+printed QR codes use the ids). Settings are in `publishing.defaults.yaml`, overridden by a
+biography's `publishing.yaml`:
+
+- `link_base`: the permanent address behind every QR code. Only tiny forwarding pages live there.
+- `audio_hosts`: where the audio itself is kept. **May be left undefined.** Until it is set, the
+  website plays clips from inside itself, QR codes are still printed, and the forwarding pages say
+  the recording isn't online yet. Choosing a host later means uploading the clips and running
+  `export_links.py` again; printed codes keep working.
+
+The exports need ffmpeg, Google Chrome (or Chromium), Ghostscript for PDF/A, and
+`pip3 install segno` for QR codes.
+
+What comes next is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Starting a new biography
 
