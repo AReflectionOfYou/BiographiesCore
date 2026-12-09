@@ -1,0 +1,248 @@
+# Story prompts: starter questions with follow-ups, by life stage and thread.
+# The stage and thread ids match life-outline.template.yaml. `ask` is for the subject; `ask_other`
+# is for someone remembering the subject ({name} is the subject's name). prep_call.py picks from
+# these for the threads that haven't come up yet. Good questions ask for a moment, not a summary.
+deck-version: 1
+
+stages:
+  family-roots:
+    parents:
+      ask: Where did your mother and father grow up, and how did they meet?
+      ask_other: What do you know about how {name}'s parents met?
+      follow_ups: ["What was your mother like when you were small?", "What did your father do for work?", "Who did you take after?"]
+    grandparents:
+      ask: What do you remember about your grandparents? Pick one and tell me about a day with them.
+      ask_other: Did you know {name}'s grandparents? What were they like?
+      follow_ups: ["What did their house smell like?", "What did they call you?", "What did they teach you?"]
+    immigration-and-origins:
+      ask: Where did the family come from before here, and what do you know about why they came?
+      ask_other: What do you know of where {name}'s family came from?
+      follow_ups: ["Did anyone still speak the old language?", "Were there foods or customs that came with them?"]
+    family-stories:
+      ask: What's a story the family always told, the one everyone's heard a hundred times?
+      ask_other: What family stories about {name} get told again and again?
+      follow_ups: ["Who told it best?", "Do you think it really happened that way?"]
+    hometown:
+      ask: Describe the town you grew up in, as if we were walking down the main street.
+      ask_other: What was the town like where {name} grew up?
+      follow_ups: ["Where did people go on a Saturday night?", "What's there now?"]
+
+  early-childhood:
+    home:
+      ask: Walk me through the house you remember first. What was in the kitchen?
+      ask_other: What was {name}'s first home like?
+      follow_ups: ["Where did you sleep?", "How was it heated?", "Was there running water?"]
+    parents:
+      ask: What's your earliest memory of your mother? Of your father?
+      ask_other: What were {name}'s parents like with the children?
+      follow_ups: ["How did they show they were pleased with you?", "What happened when you got in trouble?"]
+    siblings:
+      ask: Who were your brothers and sisters, and what was each of them like as a kid?
+      ask_other: What was {name} like as a brother or sister?
+      follow_ups: ["Who were you closest to?", "Who did you fight with?"]
+    first-memories:
+      ask: What's the very first thing you can remember?
+      ask_other: What's the earliest thing you remember about {name}?
+      follow_ups: ["How old were you?", "Who else was there?"]
+    faith:
+      ask: What part did church or faith play when you were small?
+      ask_other: Was faith part of {name}'s childhood?
+      follow_ups: ["Which church?", "Was there a priest, minister or teacher you remember?"]
+    war-years:
+      ask: What do you remember of the war years at home?
+      ask_other: What do you know of how the war touched {name}'s family?
+      follow_ups: ["Was anyone in the family away in the service?", "What was rationed?"]
+    play:
+      ask: What did you play, and who with? Where did you go when you could go anywhere?
+      ask_other: What did {name} like to do as a child?
+      follow_ups: ["Did you have a favorite toy?", "What did you do in winter?"]
+
+  school-years:
+    school:
+      ask: Tell me about your first school. How did you get there?
+      ask_other: Where did {name} go to school, and what kind of student were they?
+      follow_ups: ["What subject came easy?", "What was hard?"]
+    teachers:
+      ask: Which teacher do you remember best, and why?
+      ask_other: Did {name} ever talk about a teacher who mattered?
+      follow_ups: ["What did they see in you?", "Was there one you couldn't stand?"]
+    friends:
+      ask: Who was your best friend growing up, and what did you two do?
+      ask_other: Who were {name}'s friends growing up?
+      follow_ups: ["Did you stay in touch?", "How did you meet?"]
+    chores-and-work:
+      ask: What jobs did you have as a kid, at home or for pay?
+      ask_other: What work did {name} do as a kid?
+      follow_ups: ["What did you do with the money?", "Which job did you hate?"]
+    faith:
+      ask: What do you remember of church in your school years? First Communion, confirmation, the nuns?
+      ask_other: What was {name}'s faith like as a teenager?
+      follow_ups: ["Was there a priest or sister you remember?", "Did you ever serve or sing?"]
+    sports-and-hobbies:
+      ask: What did you play or make or collect in those years?
+      ask_other: What did {name} love doing in school?
+      follow_ups: ["A game or match you remember?", "Who taught you?"]
+    trouble-and-mischief:
+      ask: What's the worst trouble you got into as a kid, and did you get caught?
+      ask_other: Did {name} ever get into trouble? What happened?
+      follow_ups: ["Who else was in on it?", "What did your parents say?"]
+
+  young-adult:
+    leaving-home:
+      ask: When did you first live away from home, and what was it like?
+      ask_other: When did {name} leave home?
+      follow_ups: ["What did you take with you?", "What did you miss?"]
+    further-education:
+      ask: How did you decide on more school after high school, and how did you pay for it?
+      ask_other: What do you know of {name}'s schooling after high school?
+      follow_ups: ["Where did you live?", "Who helped you along?"]
+    first-jobs:
+      ask: What was your first real job, and how much did it pay?
+      ask_other: What was {name}'s first real job?
+      follow_ups: ["Who was your boss?", "Why did you leave?"]
+    military-service:
+      ask: Did you serve, or did the draft touch you or your friends?
+      ask_other: Did {name} serve in the military?
+      follow_ups: ["Where were you stationed?", "Who did you serve with?"]
+    friends:
+      ask: Who were your friends in your late teens and twenties, and what did you do for fun?
+      ask_other: Who were {name}'s friends as a young adult?
+      follow_ups: ["Where did you go out?", "Who had a car?"]
+    faith:
+      ask: Did faith change for you once you were on your own?
+      ask_other: Did {name}'s faith change as a young adult?
+      follow_ups: ["Where did you go to church then?"]
+
+  courtship-and-marriage:
+    meeting-spouse:
+      ask: How did you meet, and what did you notice first?
+      ask_other: How did {name} meet their spouse?
+      follow_ups: ["Who introduced you?", "What was your first date?"]
+    courtship:
+      ask: What did you do together while you were going out? When did you know?
+      ask_other: What do you remember of {name}'s courtship?
+      follow_ups: ["What did your families think?", "How did you propose?"]
+    wedding:
+      ask: Tell me about the wedding day, from the morning on.
+      ask_other: Were you at {name}'s wedding? What do you remember?
+      follow_ups: ["Who stood up for you?", "What went wrong?", "Where did you go after?"]
+    first-home:
+      ask: Where did you live first after you married, and what did you have in it?
+      ask_other: Where did {name} first live after marrying?
+      follow_ups: ["What did it cost?", "Who were the neighbors?"]
+
+  young-family:
+    kids-arrive:
+      ask: Tell me about the day your first child was born.
+      ask_other: What do you remember about {name} as a new parent?
+      follow_ups: ["Where were you?", "What did you name them, and why?"]
+    work-and-career:
+      ask: What was your work in those years, and what was a usual day like?
+      ask_other: What did {name} do for work then?
+      follow_ups: ["Who did you work with?", "What were you proud of?"]
+    homes-and-moves:
+      ask: Where did the family live, and why did you move?
+      ask_other: Where did {name}'s family live while the kids were small?
+      follow_ups: ["Which house do you miss?", "Who helped you move?"]
+    money-and-making-do:
+      ask: How did you make ends meet? Was there a lean year you remember?
+      ask_other: Were money times hard for {name}'s family?
+      follow_ups: ["What did you go without?", "What was a treat?"]
+    faith-and-parish:
+      ask: What was your parish or church community like when the kids were young?
+      ask_other: What part did church play in {name}'s family life?
+      follow_ups: ["Were you on any committees?", "Who were the people you knew there?"]
+    community:
+      ask: What did you belong to in town, and who were your neighbors?
+      ask_other: What was {name} involved in, in town?
+      follow_ups: ["Who could you count on?"]
+    holidays-and-traditions:
+      ask: What did Christmas (or another holiday) look like at your house?
+      ask_other: What family traditions did {name} keep?
+      follow_ups: ["Who came?", "What did you always eat?"]
+
+  mid-life:
+    work-and-career:
+      ask: Looking back on your working years, what are you proudest of?
+      ask_other: What was {name} like at work?
+      follow_ups: ["Was there a hard time at work?", "When did you stop, and why?"]
+    kids-growing-up:
+      ask: What do you remember of the kids as teenagers?
+      ask_other: What was {name} like as the parent of teenagers?
+      follow_ups: ["What did you worry about?", "What made you laugh?"]
+    kids-leave-home:
+      ask: What was it like when the kids left home?
+      ask_other: How did {name} take the kids leaving home?
+      follow_ups: ["What did you do with the extra room?"]
+    community:
+      ask: What did you give your time to in those years?
+      ask_other: What did {name} do for the community?
+      follow_ups: ["Who did you do it with?"]
+    health:
+      ask: Was there an illness or accident in those years that changed things?
+      ask_other: Was {name} ever seriously ill?
+      follow_ups: ["Who looked after you?"]
+    travel:
+      ask: Where did you go, and which trip do you still talk about?
+      ask_other: Where did {name} like to travel?
+      follow_ups: ["Who went with you?", "What went wrong?"]
+    faith-and-parish:
+      ask: How did your faith change in the middle years?
+      ask_other: What did faith mean to {name} in mid-life?
+      follow_ups: []
+
+  later-life:
+    retirement:
+      ask: What did you do with yourself once you retired?
+      ask_other: What was {name} like after retiring?
+      follow_ups: ["What did you miss about working?"]
+    grandchildren:
+      ask: Tell me about being a grandparent. What do you do with the grandkids?
+      ask_other: What was {name} like as a grandparent?
+      follow_ups: ["Is there a story about each of them?"]
+    travel:
+      ask: Where have you gone since retiring?
+      ask_other: Where did {name} travel in later years?
+      follow_ups: []
+    losses:
+      ask: Who have you lost that you still think about?
+      ask_other: How did {name} cope with losing people close to them?
+      follow_ups: ["What do you remember best about them?"]
+    health:
+      ask: How has your health been, and how do you keep going?
+      ask_other: How was {name}'s health in later years?
+      follow_ups: []
+    faith-and-parish:
+      ask: What does your faith mean to you now?
+      ask_other: What did faith mean to {name} late in life?
+      follow_ups: []
+    hobbies:
+      ask: What do you love doing these days?
+      ask_other: What did {name} love doing in later life?
+      follow_ups: ["Who taught you?"]
+
+  reflections:
+    lessons-learned:
+      ask: What do you know now that you wish you'd known at twenty?
+      ask_other: What do you think {name} learned from life?
+      follow_ups: []
+    proudest-moments:
+      ask: What are you proudest of?
+      ask_other: What do you think {name} was proudest of?
+      follow_ups: ["Who would you want to know that?"]
+    regrets:
+      ask: Is there anything you'd do differently?
+      ask_other: Did {name} ever say what they'd have done differently?
+      follow_ups: []
+    advice-for-family:
+      ask: What would you want your grandchildren and great-grandchildren to know?
+      ask_other: What advice did {name} give you?
+      follow_ups: []
+    how-the-world-changed:
+      ask: What's the biggest change you've seen in your lifetime?
+      ask_other: How did {name} feel about the way the world changed?
+      follow_ups: ["Was it for the better?"]
+    how-they-want-to-be-remembered:
+      ask: How would you like to be remembered?
+      ask_other: How would {name} want to be remembered?
+      follow_ups: []

@@ -28,9 +28,15 @@ as transcription and writing tools get better. Every derived file records what m
 | `prompts/summarize-session.md` | How Claude writes the per-session summary in `summaries/`: what was covered, tagged by the years and life stages it was about, people, places, follow-ups. |
 | `build_dashboard.py` | Builds the story map, `dashboard/index.html`: every year of the person's life shaded by how much it has been talked about, life stages with untouched threads, biggest gaps, follow-ups, and things to double-check. Also writes `dashboard/gaps.md`, a short list to read before the next call. |
 | `photos.py` | Brings photos from a Photo Stories export (a BagIt zip) into the biography. `browse` checks the export and makes a picker page to choose only the photos the biography needs; `import` copies those, verifying every file against the export's checksums, and records where they came from; `index` writes `photos/index.yaml`. The dashboard then marks years that have photos, lists years with photos but no conversation, and people in photos who haven't come up. |
-| `review_derived.py` | Compares every derived file's `generated_by` with `toolchain.yaml` and lists what to regenerate, in order. Writes `dashboard/derived-status.md`. |
+| `photos.py add` | Brings in loose images and maps that aren't from Photo Stories (scans, screenshots, a marked-up map) into `photos/loose/<id>/`, each with a `photo.yaml` sidecar (caption, date, place, people; for maps, the `places` shown). `photos.py browse <folder>` makes the same picker page for a folder of images. |
+| `manuscript.py` | Checks the written biography in `manuscript/`: photo, clip and people markers, source notes, front matter; lists paragraphs with no source. `manuscript.py people` writes the index of people. |
+| `prompts/build-outline.md` | How Claude proposes a chapter outline (`manuscript/outline.yaml`) from the summaries, photos and any legacy draft, for people to edit. |
+| `prompts/draft-chapter.md` | How Claude drafts one chapter in the narrators' own words, with a source note on every paragraph, clips and photos. Human edits win: a redraft is proposed as a pull request, never overwritten. |
+| `prompts/story-prompts.yaml` | Starter questions with follow-ups, by life stage and thread, worded for the subject and for someone remembering them. |
+| `prep_call.py` | Before a call: picks the most useful questions from the gaps, thin threads, latest follow-ups, photo years and things to double-check. Writes `dashboard/next-call.md`. |
+| `review_derived.py` | Compares every derived file's `generated_by` with `toolchain.yaml` and lists what to regenerate, in order, and which chapters a redraft might improve. Writes `dashboard/derived-status.md`. |
 | `toolchain.yaml` | The best tools currently used for each step, the budget policy, and how often to review. |
-| `life-outline.template.yaml` | A starting outline of life stages and threads worth asking about. |
+| `life-outline.template.yaml` | A starting outline of life stages and threads worth asking about, and the narrators. |
 | `summary.template.md` | The exact shape of a session summary. |
 
 ## A biography repo
@@ -40,17 +46,47 @@ audio/                 source: the recordings, never edited
 transcripts/raw/       derived: machine transcript with timestamps
 transcripts/clean/     derived: readable transcript
 summaries/             derived: one summary per session
-photos/                chosen photos from Photo Stories exports (source), plus index.yaml (derived)
-life-outline.yaml      the shape of this person's life (copied from the template, then edited)
-dashboard/             derived: story map, gaps, derived-content status
+photos/                chosen photos from Photo Stories exports and loose photos and maps (source),
+                       plus index.yaml (derived)
+life-outline.yaml      the shape of this person's life and who tells it (copied from the template, then edited)
+people.yaml            the people in the biography, for [[name]] tags and the index of people
+manuscript/            the written biography: outline.yaml and chapters, edited by people
+dashboard/             derived: story map, gaps, next-call list, derived-content and manuscript status
 biographies-core/      a copy of this core, updated by pull request
 ```
 
-The `example/` folder is a complete small biography of a fictional person, with summaries, two
-photos from the Photo Stories sample export (drawn placeholder pictures), and a built story map. Open `example/dashboard/index.html` to see it.
+The `example/` folder is a complete small biography of a fictional person, told by him and by his
+younger sister, with summaries, two photos from the Photo Stories sample export and a loose map
+(drawn placeholder pictures), a one-chapter manuscript using every marker, and a built story map.
+Open `example/dashboard/index.html` to see it.
 
-What comes next (several narrators, the manuscript, website and print exports, lasting audio
-with QR codes) is in [docs/ROADMAP.md](docs/ROADMAP.md).
+## Several narrators
+
+A biography can be told by the subject, by people who knew them, or both. `life-outline.yaml`
+lists the `narrators` (id, name, relationship; `self` for the subject), and `audio/SOURCES.yaml`
+names each recording's narrator. Summaries record the session's `narrator`, and `told_by` on any
+segment someone else tells. The story map can be filtered by narrator and lists the life stages
+only one narrator has told. When narrators remember something differently, the summary keeps
+both, with who said each; the biography can tell it both ways.
+
+## The manuscript format
+
+Chapters are Markdown files in `manuscript/`, in order (`01-roots.md`, ...), each starting with
+front matter (`title`, `years`, `stages`). A few markers carry what Markdown can't:
+
+| Marker | Means |
+| --- | --- |
+| `::photo{id="..." caption="..."}` | a photo or map from `photos/index.yaml`, on its own line |
+| `::clip{audio="2026-10-12-01" start="12:04" end="13:10" quote="..."}` | an audio clip and its exact words |
+| ` ```highlight ` ... ` ``` ` | a short story or quote set apart |
+| `[[Uncle Walt]]` or `[[Uncle Walt\|Walt]]` | a person from `people.yaml` (by name or alias) |
+| `<!-- from 2026-10-12-01 @ 12:04 -->` | where a paragraph's facts come from: a session, or a file such as `corrections.yaml#id` |
+
+`python3 biographies-core/manuscript.py check` validates all of it. The website and print
+exports (next) are made from these files.
+
+What comes next (website and print exports, lasting audio with QR codes) is in
+[docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Starting a new biography
 

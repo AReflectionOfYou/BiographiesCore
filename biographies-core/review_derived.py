@@ -13,6 +13,7 @@ Copyright 2026, Michael A. Heroux. MIT License.
 """
 import datetime as dt
 import pathlib
+import re
 
 import yaml
 
@@ -37,6 +38,41 @@ def made_on(path):
     return str(gb.get("date", ""))
 
 
+def tool_notes(gb, want):
+    """How a generated_by header differs from the toolchain's current step (empty if it doesn't).
+    A step's `also_current` lists older prompt versions whose output is still as good."""
+    notes = []
+    if str(gb.get("tool", "")) != str(want["tool"]):
+        notes.append(f"made with {gb.get('tool')}, current is {want['tool']}")
+    ok = [str(want.get("prompt", ""))] + [str(x) for x in want.get("also_current") or []]
+    if want.get("prompt") and str(gb.get("prompt", "")) not in ok:
+        notes.append(f"prompt {gb.get('prompt')}, current is {want['prompt']}")
+    return notes
+
+
+SOURCE_NOTE = re.compile(r"<!--\s*from\s+(\d{4}-\d{2}-\d{2}-\d+)")
+
+
+def review_chapters(steps):
+    """Chapters are edited by people, so they are never regenerated in place. List the ones a newer
+    tool or prompt, or newer summaries of the sessions they draw on, might improve."""
+    out = []
+    want = steps.get("chapter")
+    for ch in sorted((ROOT / "manuscript").glob("[0-9]*.md")):
+        gb = (header(ch) or {}).get("generated_by") or {}
+        if not gb or not want:
+            continue  # written by hand: nothing to compare
+        notes = tool_notes(gb, want)
+        drafted = str(gb.get("date", ""))
+        cited = sorted(set(SOURCE_NOTE.findall(ch.read_text(encoding="utf-8"))))
+        newer = [s for s in cited if made_on(ROOT / "summaries" / f"{s}.md") > drafted]
+        if newer:
+            notes.append(f"summaries regenerated since it was drafted: {', '.join(newer)}")
+        if notes:
+            out.append(f"{ch.relative_to(ROOT)}: " + "; ".join(notes))
+    return out
+
+
 def main():
     # The core's toolchain applies unless the biography repo has its own toolchain.yaml.
     own = ROOT / "toolchain.yaml"
@@ -56,10 +92,7 @@ def main():
         if not gb:
             notes.append("no record of what made it")
         else:
-            if str(gb.get("tool", "")) != str(want["tool"]):
-                notes.append(f"made with {gb.get('tool')}, current is {want['tool']}")
-            if want.get("prompt") and str(gb.get("prompt", "")) != str(want["prompt"]):
-                notes.append(f"prompt {gb.get('prompt')}, current is {want['prompt']}")
+            notes += tool_notes(gb, want)
         if upstream is not None and made_on(upstream) > made_on(path):
             notes.append(f"{upstream.relative_to(ROOT)} was regenerated after it")
         if notes:
@@ -92,6 +125,12 @@ def main():
                 "Add the audio (same file name) so these can be regenerated from the source."]
         out += [f"- {p.relative_to(ROOT)}" for p in sorted(orphans)]
     out += ["", "## To do, in order"] + ([f"- {x}" for x in actions] or ["- nothing; everything is current"])
+    chapters = review_chapters(steps)
+    if chapters:
+        out += ["", "## Chapters that a redraft might improve",
+                "People edit chapters, so these are never regenerated in place. If it seems worth it, ask Claude to "
+                "follow biographies-core/prompts/draft-chapter.md and propose the changes as a pull request."]
+        out += [f"- {x}" for x in chapters]
     out += ["", "After regenerating, spot-check a few passages against the audio and compare with the previous "
             "version in git history (GitHub Desktop → History). Keep the new one only if it's better."]
     (ROOT / "dashboard").mkdir(exist_ok=True)

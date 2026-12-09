@@ -46,7 +46,41 @@ def load():
         data["_notes"] = body.strip()
         sessions.append(data)
     sessions.sort(key=lambda s: (str(s.get("recorded", "")), str(s.get("session", ""))))
+    assign_narrators(outline, sessions)
     return outline, sessions
+
+
+def narrator_names(outline):
+    """{id: name} for the narrators in life-outline.yaml (empty if none are listed)."""
+    return {str(n["id"]): str(n.get("name") or n["id"]) for n in (outline.get("narrators") or []) if n.get("id")}
+
+
+def assign_narrators(outline, sessions):
+    """Give every session a `_narrator`: its summary's `narrator`, else audio/SOURCES.yaml, else the
+    only narrator in life-outline.yaml. Each segment gets `_told_by`: its `told_by`, else the session's."""
+    names = narrator_names(outline)
+    by_file = {}
+    src = ROOT / "audio" / "SOURCES.yaml"
+    if src.exists():
+        try:
+            for r in (yaml.safe_load(src.read_text()) or {}).get("recordings") or []:
+                if r.get("file") and r.get("narrator"):
+                    by_file[pathlib.Path(str(r["file"])).stem] = str(r["narrator"])
+        except Exception as exc:
+            print(f"warning: audio/SOURCES.yaml unreadable ({exc})", file=sys.stderr)
+    only = next(iter(names)) if len(names) == 1 else None
+    unknown = set()
+    for s in sessions:
+        stem = pathlib.Path(str(s.get("audio") or "")).stem
+        n = s.get("narrator") or by_file.get(str(s.get("session"))) or by_file.get(stem) or only
+        s["_narrator"] = str(n) if n else None
+        for seg in s.get("segments") or []:
+            t = seg.get("told_by") or s["_narrator"]
+            seg["_told_by"] = str(t) if t else None
+            if names and seg["_told_by"] and seg["_told_by"] not in names:
+                unknown.add(seg["_told_by"])
+    if unknown:
+        print(f"warning: narrators not in life-outline.yaml: {', '.join(sorted(unknown))}", file=sys.stderr)
 
 
 def load_photos():
@@ -63,8 +97,8 @@ def load_photos():
 def analyze(outline, sessions):
     y0, y1 = outline["birth_year"], outline["through_year"]
     stages = {st["id"]: st for st in outline["stages"]}
-    years = {y: {"depth": 0, "minutes": 0.0, "hits": [], "photos": []} for y in range(y0, y1 + 1)}
-    stage_stats = {sid: {"minutes": 0.0, "sessions": set(), "threads": {}} for sid in stages}
+    years = {y: {"depth": 0, "minutes": 0.0, "hits": [], "photos": [], "by": {}} for y in range(y0, y1 + 1)}
+    stage_stats = {sid: {"minutes": 0.0, "sessions": set(), "threads": {}, "by": {}} for sid in stages}
     unknown_stages = set()
 
     for s in sessions:
@@ -76,7 +110,9 @@ def analyze(outline, sessions):
             except Exception:
                 minutes = 0.0
             hit = {"session": sid_session, "start": seg.get("start", ""), "topic": seg.get("topic", ""),
-                   "depth": depth, "audio": s.get("audio", ""), "low": seg.get("years_confidence") == "low"}
+                   "depth": depth, "audio": s.get("audio", ""), "low": seg.get("years_confidence") == "low",
+                   "by": seg.get("_told_by")}
+            who = seg.get("_told_by")
             rng = seg.get("years")
             if rng:
                 a, b = (rng[0], rng[-1]) if isinstance(rng, list) else (rng, rng)
@@ -85,11 +121,15 @@ def analyze(outline, sessions):
                     years[y]["depth"] = max(years[y]["depth"], depth)
                     years[y]["minutes"] += minutes / max(1, len(span))
                     years[y]["hits"].append(hit)
+                    if who:
+                        years[y]["by"][who] = max(years[y]["by"].get(who, 0), depth)
             st = seg.get("stage")
             if st in stage_stats:
                 ss = stage_stats[st]
                 ss["minutes"] += minutes
                 ss["sessions"].add(sid_session)
+                if who:
+                    ss["by"][who] = ss["by"].get(who, 0) + minutes
                 for th in seg.get("threads") or []:
                     ss["threads"][th] = max(ss["threads"].get(th, 0), depth)
             elif st:
@@ -136,6 +176,25 @@ def add_photos(years, photos, sessions):
     return unspoken, [(n, pic_people[n]) for n in not_mentioned]
 
 
+def single_narrator_stages(outline, stage_stats):
+    """With more than one narrator: (stage label, narrator name) for stages only one of them has told."""
+    names = narrator_names(outline)
+    if len(names) < 2:
+        return []
+    out = []
+    for st in outline["stages"]:
+        by = stage_stats[st["id"]]["by"]
+        if len(by) == 1:
+            n = next(iter(by))
+            out.append((st["label"], names.get(n, n)))
+    return out
+
+
+def told_by_text(outline, by):
+    names = narrator_names(outline)
+    return ", ".join(f"{names.get(n, n)} {m:.0f} min" for n, m in sorted(by.items(), key=lambda x: -x[1]))
+
+
 def ranges(ys):
     out, start, prev = [], None, None
     for y in ys:
@@ -160,15 +219,22 @@ def write_gaps_md(outline, sessions, years, stage_stats, gaps, follow_ups, corre
     lines += ["## Years not yet discussed (longest stretches first)"]
     lines += [f"- {a}–{b} ({b - a + 1} yrs)" if b > a else f"- {a}" for a, b in gaps] or ["- none"]
     lines += ["", "## Life stages and untouched threads"]
+    several = len(narrator_names(outline)) > 1
     for st in outline["stages"]:
         ss = stage_stats[st["id"]]
         untouched = [t for t in st.get("threads", []) if t not in ss["threads"]]
         thin = [t for t, d in ss["threads"].items() if d == 1]
         lines.append(f"- **{st['label']}** — {ss['minutes']:.0f} min across {len(ss['sessions'])} session(s)")
+        if several and ss["by"]:
+            lines.append(f"  - told by: {told_by_text(outline, ss['by'])}")
         if untouched:
             lines.append(f"  - not yet: {', '.join(untouched)}")
         if thin:
             lines.append(f"  - only mentioned: {', '.join(thin)}")
+    single = single_narrator_stages(outline, stage_stats)
+    if single:
+        lines += ["", "## Told by only one narrator so far"]
+        lines += [f"- {label}: only {who}" for label, who in single]
     unspoken, pic_people = photo_gaps
     if unspoken or pic_people:
         lines += ["", "## From the photos"]
@@ -210,6 +276,8 @@ def write_html(outline, sessions, years, stage_stats, gaps, follow_ups, correcti
                          f'<span>{str(y)[2:]}</span>{dot}</button>')
         rows.append(f'<div class="dec"><span class="declab">{dec}s</span><div class="cells">{"".join(cells)}</div></div>')
 
+    names = narrator_names(outline)
+    several = len(names) > 1
     stage_rows = []
     max_min = max([ss["minutes"] for ss in stage_stats.values()] + [1])
     for st in outline["stages"]:
@@ -221,10 +289,12 @@ def write_html(outline, sessions, years, stage_stats, gaps, follow_ups, correcti
         chips += "".join(f'<span class="chip d{ss["threads"][t]} extra">{esc(t.replace("-", " "))}</span>' for t in extra)
         yrs = f'{st["years"][0]}–{st["years"][1]}' if st.get("years") else "any time"
         w = 100 * ss["minutes"] / max_min
+        told = (f'<div class="told">Told by {esc(told_by_text(outline, ss["by"]))}</div>'
+                if several and ss["by"] else "")
         stage_rows.append(
             f'<div class="stage"><div class="sthead"><span class="stname">{esc(st["label"])}</span>'
             f'<span class="stmeta">{yrs} · {ss["minutes"]:.0f} min · {len(ss["sessions"])} session(s)</span></div>'
-            f'<div class="bar"><i style="width:{w:.1f}%"></i></div><div class="chips">{chips}</div></div>')
+            f'<div class="bar"><i style="width:{w:.1f}%"></i></div><div class="chips">{chips}</div>{told}</div>')
 
     gap_items = "".join(
         f'<li><b>{a}–{b}</b> <span class="muted">age {a - y0}–{b - y0} · {b - a + 1} years</span></li>' if b > a
@@ -244,9 +314,10 @@ def write_html(outline, sessions, years, stage_stats, gaps, follow_ups, correcti
             f'<li><code>{esc(g.get("start", ""))}</code> {esc(g.get("topic", ""))} '
             f'<span class="muted">{esc("–".join(str(x) for x in (g.get("years") or [])))}</span></li>'
             for g in s.get("segments") or [])
+        teller = f' · told by {esc(names.get(s["_narrator"], s["_narrator"]))}' if several and s.get("_narrator") else ""
         sess_cards.append(
             f'<details class="sess"><summary><b>{esc(s.get("session", s["_file"]))}</b> '
-            f'<span class="muted">{esc(s.get("recorded", ""))} · {esc(s.get("duration_min", "?"))} min</span></summary>'
+            f'<span class="muted">{esc(s.get("recorded", ""))} · {esc(s.get("duration_min", "?"))} min{teller}</span></summary>'
             f'<p>{esc(s.get("summary", ""))}</p><ul class="segs">{segs}</ul><p class="links">{" · ".join(links)}</p></details>')
 
     hits = {y: v["hits"] for y, v in years.items() if v["hits"]}
@@ -260,6 +331,15 @@ def write_html(outline, sessions, years, stage_stats, gaps, follow_ups, correcti
         items += [f"<li><b>{esc(n)}</b> is in {c} photo(s) but hasn't come up</li>" for n, c in pic_people[:8]]
         photo_card = ("<h2>From the photos</h2><div class=\"card\"><ul>" + ("".join(items) or "<li class='muted'>Every photo year has been talked about.</li>")
                       + "</ul></div>")
+    single = single_narrator_stages(outline, stage_stats)
+    if single:
+        corr = ("<h2>Told by only one narrator</h2><div class=\"card\"><ul>"
+                + "".join(f"<li>{esc(label)}: only {esc(who)}</li>" for label, who in single) + "</ul></div>") + corr
+    filt = ""
+    if several:
+        opts = "".join(f'<option value="{esc(i)}">{esc(n)}</option>' for i, n in names.items())
+        filt = (f'<label class="filt">Told by <select id="teller"><option value="">everyone</option>{opts}</select></label>')
+    byn = {y: v["by"] for y, v in years.items() if v["by"]}
     year_now = dt.date.today().year
     page = TEMPLATE.format(
         subject=esc(outline["subject"]), built=dt.date.today().isoformat(), n=len(sessions),
@@ -267,7 +347,8 @@ def write_html(outline, sessions, years, stage_stats, gaps, follow_ups, correcti
         stages="".join(stage_rows), gaps=gap_items, followups=fu_items, corrections=corr,
         sessions="".join(sess_cards) or "<p class='muted'>No session summaries yet.</p>",
         hits=json.dumps(hits).replace("</", "<\\/"), pics=json.dumps(pics).replace("</", "<\\/"),
-        nphotos=len(photos), photocard=photo_card, year=year_now)
+        nphotos=len(photos), photocard=photo_card, year=year_now, filter=filt,
+        byn=json.dumps(byn).replace("</", "<\\/"))
     (ROOT / "dashboard" / "index.html").write_text(page, encoding="utf-8")
 
 
@@ -304,6 +385,8 @@ h1{{font-size:30px;margin:0 0 4px;font-weight:600}}h2{{font-size:19px;margin:28p
 .chip.d0{{background:transparent;border:1px dashed var(--muted);color:var(--muted)}}.chip.extra{{font-style:italic}}
 ul{{padding-left:18px;margin:6px 0}}li{{margin:4px 0}}
 .sess{{border-top:1px solid var(--line);padding:8px 0}}.sess summary{{cursor:pointer}}.segs{{font:13px system-ui,sans-serif}}
+.told{{font:12px system-ui,sans-serif;color:var(--muted);margin-top:4px}}
+.filt{{display:block;font:13px system-ui,sans-serif;margin-bottom:8px}}.filt select{{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 6px}}
 .links a{{color:var(--accent)}}footer{{margin-top:40px;font:11px system-ui,sans-serif;color:var(--muted)}}footer a{{color:var(--muted)}}
 </style></head><body><main>
 <h1>{subject}'s Story Map</h1>
@@ -312,7 +395,7 @@ ul{{padding-left:18px;margin:6px 0}}li{{margin:4px 0}}
 <div class="stat"><b>{pct}%</b><span>of years {y0}–{y1} touched</span></div>
 <div class="stat"><b>{nphotos}</b><span>photos</span></div></div>
 <div class="grid"><div>
-<h2>Year by year</h2><div class="card">{timeline}
+<h2>Year by year</h2><div class="card">{filter}{timeline}
 <div class="legend"><span><i class="pdot" style="position:static;display:inline-block;margin-right:4px"></i>photos</span><span><i class="d0"></i>not yet</span><span><i class="d1"></i>mentioned</span><span><i class="d2"></i>some detail</span><span><i class="d3"></i>in depth</span></div>
 <div id="detail" class="muted">Tap a year to see where it came up.</div></div>
 <h2>Life stages</h2><div class="card">{stages}</div>
@@ -327,9 +410,13 @@ ul{{padding-left:18px;margin:6px 0}}li{{margin:4px 0}}
 <footer>Copyright, {year}, Michael A. Heroux. Dashboard code under the <a href="https://opensource.org/license/mit">MIT License</a>. Interview recordings, transcripts and summaries are private family material, not licensed for reuse.</footer>
 </main>
 <script>
-const HITS={hits},PICS={pics};const D={{1:"mentioned",2:"some detail",3:"in depth"}};
+const HITS={hits},PICS={pics},BYN={byn};const D={{1:"mentioned",2:"some detail",3:"in depth"}};
+const T=document.getElementById('teller');let who='';
+if(T)T.addEventListener('change',()=>{{who=T.value;document.querySelectorAll('.yr[data-y]').forEach(b=>{{
+ const y=b.dataset.y,all=(HITS[y]||[]).reduce((m,x)=>Math.max(m,x.depth),0),d=who?((BYN[y]||{{}})[who]||0):all;
+ b.className=b.className.replace(/\\bd\\d\\b/,'d'+d);}});}});
 document.querySelectorAll('.yr[data-y]').forEach(b=>b.addEventListener('click',()=>{{
- const y=b.dataset.y,h=HITS[y]||[],ph=PICS[y]||[],el=document.getElementById('detail'),c=s=>String(s).replace(/[<&"]/g,'');
+ const y=b.dataset.y,h=(HITS[y]||[]).filter(x=>!who||x.by===who),ph=PICS[y]||[],el=document.getElementById('detail'),c=s=>String(s).replace(/[<&"]/g,'');
  let t='<b>'+y+'</b>: '+(h.length?h.map(x=>c(x.topic)+' ('+x.session+' @ '+x.start+(x.low?', year uncertain':'')+')').join('; '):'not talked about yet.');
  if(ph.length)t+='<br>Photos: '+ph.map(p=>p.file?'<a href="../'+c(p.file)+'">'+c(p.caption)+'</a>':c(p.caption)).join(', ');
  el.innerHTML=t;

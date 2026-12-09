@@ -1,0 +1,11 @@
+# The people in the biography, for [[name]] tags in the manuscript and the index of people.
+# name: how the book names them; aliases: other names the narrators use; relationship: to the subject.
+people:
+  - name: Example Elder
+    aliases: [Elder]
+    relationship: the subject
+  - name: Example Sister
+    relationship: younger sister
+  - name: Uncle Walt
+    aliases: [Walt, Walter]
+    relationship: mother's brother

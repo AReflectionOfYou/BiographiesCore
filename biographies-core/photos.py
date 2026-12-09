@@ -15,6 +15,12 @@ A Photo Stories export can be large, and a biography usually needs only some of 
   3. index    Rebuild photos/index.yaml (derived: dates as years, people, places, stories).
               build_dashboard.py runs this for you.
 
+Loose images and maps (scans, screenshots, a map with someone's markings; anything not from
+Photo Stories) go in photos/loose/<id>/, each with a photo.yaml sidecar to fill in:
+                python3 biographies-core/photos.py add ~/Desktop/farm-map.jpg --kind map
+                python3 biographies-core/photos.py browse ~/Desktop/scans      (picker for a folder)
+                python3 biographies-core/photos.py add ~/Desktop/scans --select ~/Downloads/photo-selection.json
+
 The export zip itself is the source. Keep it somewhere safe (it's too big for most repos);
 photos/<export name>/bag.yaml records its checksum and exactly what was taken from it.
 Each imported photo keeps its untouched original, the working copy and thumbnail if present,
@@ -207,7 +213,37 @@ def preview(bag, pid, doc):
     return ""
 
 
+def small_preview(raw):
+    """A data: URL preview of an image file's bytes (Pillow if available, else the file if small)."""
+    try:
+        from PIL import Image  # optional
+        im = Image.open(io.BytesIO(raw))
+        im.thumbnail((360, 360))
+        buf = io.BytesIO()
+        im.convert("RGB").save(buf, "JPEG", quality=75)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    except Exception:
+        if len(raw) < 250_000 and raw[:3] == b"\xff\xd8\xff":
+            return "data:image/jpeg;base64," + base64.b64encode(raw).decode()
+        if len(raw) < 250_000 and raw[:8] == b"\x89PNG\r\n\x1a\n":
+            return "data:image/png;base64," + base64.b64encode(raw).decode()
+    return ""
+
+
+def write_picker(out, items, title, bag_name, problems=()):
+    out.write_text(PICKER.replace("__DATA__", json.dumps(items).replace("</", "<\\/"))
+                   .replace("__TITLE__", html.escape(title))
+                   .replace("__BAG__", html.escape(bag_name))
+                   .replace("__PROBLEMS__", json.dumps(list(problems)))
+                   .replace("__NEXT__", html.escape(
+                       f"python3 {TOOL} add <the folder> --select <the downloaded file>" if bag_name.startswith("loose:")
+                       else f"python3 {TOOL} import <the zip> --select <the downloaded file>"))
+                   .replace("__YEAR__", str(dt.date.today().year)), encoding="utf-8")
+
+
 def cmd_browse(args):
+    if pathlib.Path(args.zip).expanduser().is_dir():
+        return browse_folder(args)
     bag = Bag(args.zip)
     problems = bag.validate()
     people = {p["id"]: p for p in bag.json("people.json", [])}
@@ -222,11 +258,7 @@ def cmd_browse(args):
         items.append({"id": pid, "img": preview(bag, pid, doc), "size": size,
                       "imported": pid in already, **info})
     out = pathlib.Path(args.out).expanduser() if args.out else bag.path.with_name(f"{bag.name} - picker.html")
-    out.write_text(PICKER.replace("__DATA__", json.dumps(items).replace("</", "<\\/"))
-                   .replace("__TITLE__", html.escape(bag.info.get("External-Description") or bag.name))
-                   .replace("__BAG__", html.escape(bag.name))
-                   .replace("__PROBLEMS__", json.dumps(problems))
-                   .replace("__YEAR__", str(dt.date.today().year)), encoding="utf-8")
+    write_picker(out, items, bag.info.get("External-Description") or bag.name, bag.name, problems)
     print(f"{len(items)} photos. Open this in a browser and tick the ones the biography needs:\n  {out}")
     if problems:
         print(f"warning: the export has {len(problems)} problem(s); import will refuse damaged files:")
@@ -307,6 +339,144 @@ def cmd_import(args):
     build_index()
 
 
+# ---------------------------------------------------------------- loose photos and maps
+LOOSE = PHOTOS / "loose"
+IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".gif", ".webp", ".heic", ".bmp"}
+KINDS = ("photo", "map", "document")
+LOOSE_HEADER = ("# A loose image (not from Photo Stories). The image file is the source; never edit it.\n"
+                "# Fill in what you know; leave the rest empty. date: a year, \"1950s\", or a range \"1948/1952\".\n"
+                "# places: for a map, the places it shows (names as the summaries use them).\n")
+
+
+def loose_candidates(paths):
+    """Image files named directly or found (not recursively hidden) inside folders, sorted."""
+    found = []
+    for p in paths:
+        p = pathlib.Path(p).expanduser()
+        if p.is_dir():
+            found += [f for f in sorted(p.rglob("*")) if f.is_file() and f.suffix.lower() in IMAGE_EXTS
+                      and not any(part.startswith(".") for part in f.relative_to(p).parts)]
+        elif p.is_file():
+            found.append(p)
+        else:
+            sys.exit(f"Not found: {p}")
+    return found
+
+
+def sha256_bytes(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def exif_date(raw):
+    """'YYYY-MM-DD' from the camera's EXIF date, if Pillow can read one."""
+    try:
+        from PIL import Image
+        ex = Image.open(io.BytesIO(raw)).getexif()
+        v = ex.get(36867) or ex.get_ifd(0x8769).get(36867) or ex.get(306)  # DateTimeOriginal, DateTime
+        if v and re.match(r"^\d{4}:\d{2}:\d{2}", str(v)):
+            return str(v)[:10].replace(":", "-")
+    except Exception:
+        pass
+    return None
+
+
+def slugify(name):
+    s = re.sub(r"[^a-z0-9]+", "-", re.sub(r"([a-z])([A-Z])", r"\1-\2", name).lower()).strip("-")
+    return s or "image"
+
+
+def loose_shas():
+    out = {}
+    for side in LOOSE.glob("*/photo.yaml"):
+        data = yaml.safe_load(side.read_text()) or {}
+        if data.get("sha256"):
+            out[data["sha256"]] = side.parent.name
+    return out
+
+
+def cmd_add(args):
+    files = loose_candidates(args.paths)
+    if args.select:
+        sel = json.loads(pathlib.Path(args.select).expanduser().read_text())
+        if len(args.paths) != 1 or not pathlib.Path(args.paths[0]).expanduser().is_dir():
+            sys.exit("--select goes with the one folder the picker was made for.")
+        base = pathlib.Path(args.paths[0]).expanduser()
+        if sel.get("bag") and sel["bag"] != f"loose:{base.name}":
+            sys.exit(f"That selection was made for {sel['bag']}, not loose:{base.name}.")
+        wanted = set(sel.get("photos") or [])
+        files = [f for f in files if str(f.relative_to(base)) in wanted]
+    if not files:
+        sys.exit("No image files to add.")
+    have = loose_shas()
+    added = []
+    for f in files:
+        raw = f.read_bytes()
+        digest = sha256_bytes(raw)
+        if digest in have:
+            print(f"already here: {f.name} (photos/loose/{have[digest]})")
+            continue
+        slug = slugify(f.stem)
+        n = 2
+        while (LOOSE / slug).exists():
+            slug = f"{slugify(f.stem)}-{n}"
+            n += 1
+        dest = LOOSE / slug
+        dest.mkdir(parents=True)
+        (dest / f.name).write_bytes(raw)
+        taken = exif_date(raw)
+        side = {
+            "id": slug, "file": f.name, "original_name": f.name, "sha256": digest,
+            "kind": args.kind, "made_from": None,
+            "date": taken[:4] if taken else None, "date_inferred": bool(taken),
+            "date_note": "from the camera's EXIF date" if taken else None,
+            "place": None, "places": [], "caption": None, "people": [],
+            "added": {"date": dt.date.today().isoformat(), "tool": TOOL},
+        }
+        (dest / "photo.yaml").write_text(LOOSE_HEADER + yaml.safe_dump(side, sort_keys=False, allow_unicode=True),
+                                         encoding="utf-8")
+        have[digest] = slug
+        added.append(slug)
+        print(f"added photos/loose/{slug}/  (fill in photo.yaml: caption, date, place, people)")
+    build_index()
+    print(f"{len(added)} added")
+
+
+def browse_folder(args):
+    base = pathlib.Path(args.zip).expanduser().resolve()
+    have = loose_shas()
+    items = []
+    for f in loose_candidates([base]):
+        raw = f.read_bytes()
+        taken = exif_date(raw)
+        yrs = [int(taken[:4])] * 2 if taken else None
+        items.append({"id": str(f.relative_to(base)), "img": small_preview(raw), "size": len(raw),
+                      "imported": sha256_bytes(raw) in have, "caption": f.name, "date_text": taken,
+                      "years": yrs, "place": None, "notes": None, "people": [], "stories": []})
+    out = pathlib.Path(args.out).expanduser() if args.out else base.parent / f"{base.name} - picker.html"
+    write_picker(out, items, f"Loose images in {base.name}", f"loose:{base.name}")
+    print(f"{len(items)} images. Open this in a browser and tick the ones the biography needs:\n  {out}\n"
+          f"Then: python3 {TOOL} add \"{base}\" --select <the downloaded file>")
+
+
+def loose_entries():
+    entries = []
+    for side in sorted(LOOSE.glob("*/photo.yaml")):
+        d = yaml.safe_load(side.read_text()) or {}
+        date = d.get("date")
+        s = "" if date is None else str(date).strip()
+        yrs = (int(s[:4]), int(s[:4]) + 9) if re.fullmatch(r"\d{3}0s", s) else edtf_years(s)
+        entries.append({
+            "id": d.get("id") or side.parent.name, "export": "loose", "kind": d.get("kind") or "photo",
+            "file": f"photos/loose/{side.parent.name}/{d['file']}" if d.get("file") else None, "thumb": None,
+            "caption": d.get("caption"), "date_text": str(date) if date not in (None, "") else None,
+            "date_edtf": None, "years": list(yrs) if yrs else None,
+            "date_certainty": "inferred" if d.get("date_inferred") else None,
+            "place": d.get("place"), "places": d.get("places") or [], "event": None, "notes": d.get("made_from"),
+            "people": d.get("people") or [], "stories": [],
+        })
+    return entries
+
+
 # ---------------------------------------------------------------- index
 def build_index():
     """photos/index.yaml: one entry per imported photo. Derived; rebuilt any time."""
@@ -327,6 +497,7 @@ def build_index():
                             "file": f"photos/{bdir.name}/{pid}/{show}" if show else None,
                             "thumb": f"photos/{bdir.name}/{pid}/{files['thumb']}" if files.get("thumb") else None,
                             **info})
+    entries += loose_entries()
     if not entries and not PHOTOS.exists():
         return []
     PHOTOS.mkdir(exist_ok=True)
@@ -373,7 +544,7 @@ footer{padding:16px;font-size:11px;color:var(--muted)}footer a{color:var(--muted
 <button id="all">Select shown</button><button id="none">Clear</button>
 <span id="count" class="muted"></span><button class="primary" id="dl">Download selection</button></div></header>
 <main id="grid"></main>
-<footer>Then run: <code>python3 biographies-core/photos.py import &lt;the zip&gt; --select &lt;the downloaded file&gt;</code><br>
+<footer>Then run: <code>__NEXT__</code><br>
 Copyright, __YEAR__, Michael A. Heroux. Code under the <a href="https://opensource.org/license/mit">MIT License</a>. The photos and stories belong to the family.</footer>
 <script>
 const P=__DATA__,BAG="__BAG__",PROB=__PROBLEMS__,sel=new Set();
@@ -405,8 +576,8 @@ draw();
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    b = sub.add_parser("browse", help="check an export and make a picker page")
-    b.add_argument("zip")
+    b = sub.add_parser("browse", help="make a picker page for an export zip, or for a folder of loose images")
+    b.add_argument("zip", help="a Photo Stories export zip, or a folder of images")
     b.add_argument("--out", help="where to write the picker page (default: next to the zip)")
     i = sub.add_parser("import", help="copy chosen photos into photos/")
     i.add_argument("zip")
@@ -414,9 +585,13 @@ def main():
     g.add_argument("--select", help="selection file downloaded from the picker")
     g.add_argument("--ids", help="comma-separated photo ids")
     g.add_argument("--all", action="store_true")
+    a = sub.add_parser("add", help="copy loose images or maps (not from Photo Stories) into photos/loose/")
+    a.add_argument("paths", nargs="+", help="image files or folders")
+    a.add_argument("--kind", choices=KINDS, default="photo")
+    a.add_argument("--select", help="selection file from the picker made for this folder")
     sub.add_parser("index", help="rebuild photos/index.yaml")
     args = ap.parse_args()
-    {"browse": cmd_browse, "import": cmd_import, "index": cmd_index}[args.cmd](args)
+    {"browse": cmd_browse, "import": cmd_import, "add": cmd_add, "index": cmd_index}[args.cmd](args)
 
 
 if __name__ == "__main__":

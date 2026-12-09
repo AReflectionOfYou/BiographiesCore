@@ -25,15 +25,29 @@ steps:
 
   clean_transcript:
     tool: claude-opus-5-5
-    prompt: clean-transcript v1
+    prompt: clean-transcript v2
+    also_current: [clean-transcript v1]   # v2 only adds narrators; v1 output is fine where the subject is the only narrator
     how: ask Claude to follow biographies-core/prompts/clean-transcript.md for each new raw transcript
     cost_note: one Claude pass per session
 
   summary:
     tool: claude-opus-5-5
-    prompt: summarize-session v1
+    prompt: summarize-session v2
+    also_current: [summarize-session v1]  # same: v2 adds narrators and told_by; the dashboard fills them in from audio/SOURCES.yaml
     how: ask Claude to follow biographies-core/prompts/summarize-session.md for each clean transcript
     cost_note: one Claude pass per session
+
+  outline:
+    tool: claude-opus-5-5
+    prompt: build-outline v1
+    how: ask Claude to follow biographies-core/prompts/build-outline.md; writes manuscript/outline.yaml for you to edit
+    cost_note: one Claude pass over all summaries
+
+  chapter:
+    tool: claude-opus-5-5
+    prompt: draft-chapter v1
+    how: ask Claude to follow biographies-core/prompts/draft-chapter.md for one chapter; never overwrites your edits
+    cost_note: one Claude pass per chapter, reading that chapter's transcripts
 
   dashboard:
     tool: biographies-core/build_dashboard.py
@@ -42,3 +56,5 @@ steps:
 
 # Regeneration order matters: a better raw transcript makes the clean transcript stale,
 # which makes the summary stale, which changes the dashboard.
+# Chapters are different: people edit them. A chapter made with an older tool or prompt is listed as
+# a candidate for a *proposed* update (a pull request to review), never regenerated in place.
