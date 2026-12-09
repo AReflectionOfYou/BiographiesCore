@@ -33,7 +33,7 @@ as transcription and writing tools get better. Every derived file records what m
 | `prompts/build-outline.md` | How Claude proposes a chapter outline (`manuscript/outline.yaml`) from the summaries, photos and any legacy draft, for people to edit. |
 | `prompts/draft-chapter.md` | How Claude drafts one chapter in the narrators' own words, with a source note on every paragraph, clips and photos. Human edits win: a redraft is proposed as a pull request, never overwritten. |
 | `prompts/story-prompts.yaml` | Starter questions with follow-ups, by life stage and thread, worded for the subject and for someone remembering them. |
-| `prep_call.py` | Before a call: picks the most useful questions from the gaps, thin threads, latest follow-ups, photo years and things to double-check. Writes `dashboard/next-call.md`. |
+| `prep_call.py` | Before a call: picks the most useful questions from the untouched threads, people named but with no story yet, facts from the owner's notes not yet told on a recording, ranked follow-ups, photo years and things to double-check. Writes `dashboard/next-call.md`. |
 | `export_site.py` | The biography as a static website (chapters, photos, highlight boxes, play buttons for clips and photo stories; navigation by chapter, timeline and people; light and dark; phone and desktop), delivered as a BagIt zip with a `START HERE.html`. Works from disk with no server. |
 | `export_pdf.py` | Print-ready PDFs: US Letter and A4 for home printing; 6×9, 8.5×11 and 8×10 in for bound printing, with bleed and binding margins; a QR code beside each clip; a PDF/A copy for keeping. Rendered by headless Chrome. |
 | `export_audio.py` | Every recording as the original, FLAC (keeping) and AAC (listening), plus every clip, with checksums, as a BagIt zip. |
@@ -63,6 +63,21 @@ The `example/` folder is a complete small biography of a fictional person, told 
 younger sister, with summaries, two photos from the Photo Stories sample export and a loose map
 (drawn placeholder pictures), a one-chapter manuscript using every marker, and a built story map.
 Open `example/dashboard/index.html` to see it.
+
+## Finding the gaps
+
+`build_dashboard.py` and `prep_call.py` look for what hasn't been told yet:
+
+- **Years with no real detail**: nothing said, or only passing mentions. A remark that spans many
+  years ("the reunions since 1975") counts as a passing mention of each year, not as coverage.
+- **Untouched and thin threads** in each life stage of `life-outline.yaml`.
+- **People named but with no story yet**, most often named first.
+- **Facts from the owner's notes** (`facts:` in `corrections.yaml` or `notes.yaml`, with no
+  `confirmed:` session yet): worth asking the narrator to tell in their own words.
+- **Follow-ups and things to double-check**, with near-duplicates across sessions merged and the
+  rest ranked (raised in more sessions first, then most recent). Each has a short id; list settled
+  ones in `resolved.yaml` (by `id`, or by `match`, a few words the item contains) and they stop
+  coming back.
 
 ## Several narrators
 

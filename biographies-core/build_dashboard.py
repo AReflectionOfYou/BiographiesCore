@@ -10,9 +10,11 @@ at before the next call). Both are derived; rebuild any time a summary changes.
 Copyright 2026, Michael A. Heroux. MIT License.
 """
 import datetime as dt
+import hashlib
 import html
 import json
 import pathlib
+import re
 import sys
 
 import yaml
@@ -20,6 +22,7 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEPTH = {"mention": 1, "some": 2, "deep": 3}
 DEPTH_NAME = {0: "not yet", 1: "mentioned", 2: "some detail", 3: "in depth"}
+WIDE_SPAN = 12  # a segment about more years than this counts only as a passing mention of each
 
 
 def to_sec(ts):
@@ -117,12 +120,18 @@ def analyze(outline, sessions):
             if rng:
                 a, b = (rng[0], rng[-1]) if isinstance(rng, list) else (rng, rng)
                 span = [y for y in range(int(a), int(b) + 1) if y in years]
+                # A remark spanning many years ("the reunions since 1975") says little about any one
+                # of them: it counts as a passing mention of each year, and its minutes go to none.
+                wide = len(span) > WIDE_SPAN
+                ydepth = min(depth, 1) if wide else depth
+                hit = {**hit, "wide": wide}
                 for y in span:
-                    years[y]["depth"] = max(years[y]["depth"], depth)
-                    years[y]["minutes"] += minutes / max(1, len(span))
+                    years[y]["depth"] = max(years[y]["depth"], ydepth)
+                    if not wide:
+                        years[y]["minutes"] += minutes / max(1, len(span))
                     years[y]["hits"].append(hit)
                     if who:
-                        years[y]["by"][who] = max(years[y]["by"].get(who, 0), depth)
+                        years[y]["by"][who] = max(years[y]["by"].get(who, 0), ydepth)
             st = seg.get("stage")
             if st in stage_stats:
                 ss = stage_stats[st]
@@ -135,10 +144,10 @@ def analyze(outline, sessions):
             elif st:
                 unknown_stages.add(st)
 
-    # contiguous year gaps (nothing at all said about these years)
+    # contiguous year gaps: years with no real detail yet (nothing, or only passing mentions)
     gaps, start = [], None
     for y in range(y0, y1 + 2):
-        empty = y <= y1 and years[y]["depth"] == 0
+        empty = y <= y1 and years[y]["depth"] <= 1
         if empty and start is None:
             start = y
         if not empty and start is not None:
@@ -146,9 +155,133 @@ def analyze(outline, sessions):
             start = None
     gaps.sort(key=lambda g: g[0] - g[1])  # longest first
 
-    follow_ups = [(s.get("session", s["_file"]), f) for s in sessions for f in (s.get("follow_ups") or [])]
-    corrections = [(s.get("session", s["_file"]), c) for s in sessions for c in (s.get("corrections") or [])]
+    follow_ups = [(s.get("session", s["_file"]), as_text(f)) for s in sessions for f in (s.get("follow_ups") or [])]
+    corrections = [(s.get("session", s["_file"]), as_text(c)) for s in sessions for c in (s.get("corrections") or [])]
     return years, stage_stats, gaps, follow_ups, corrections, unknown_stages
+
+
+# ---------------------------------------------------------------- open questions
+def as_text(x):
+    """A follow-up or correction as plain text (a summary may write one as a {key: value} pair)."""
+    if isinstance(x, dict):
+        return "; ".join(f"{k}: {v}" for k, v in x.items())
+    return str(x)
+
+
+def item_id(session, text):
+    """A short, stable id for one follow-up or correction, for marking it resolved."""
+    return hashlib.sha1(f"{session}|{text}".encode("utf-8")).hexdigest()[:6]
+
+
+STOP = set("""a an and are as at be but by did do does for from had has have he her him his how i if in
+is it its me my of on or our she so than that the their them then there they this to was we were what
+when where which who whom why will with would you your about after again also any ask been before both
+could each into just more most much now only other over said says same some such these those through
+very still here""".split())
+
+
+def _words(text):
+    return {w for w in re.findall(r"[a-z0-9']+", text.lower()) if len(w) > 2 and w not in STOP}
+
+
+def load_resolved():
+    """resolved.yaml: follow-ups and corrections already settled, by `id` or by `match` (text it contains)."""
+    path = ROOT / "resolved.yaml"
+    if not path.exists():
+        return []
+    try:
+        return (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("resolved") or []
+    except Exception as exc:
+        print(f"warning: resolved.yaml unreadable ({exc})", file=sys.stderr)
+        return []
+
+
+MERGE_AT = 0.33  # share of distinct words two items must have in common to count as the same question
+
+
+def open_items(raw, sessions, resolved):
+    """Drop resolved items, merge near-duplicates across sessions, and rank what is left: items raised
+    in more sessions first, then the most recent. Returns ([{id, text, sessions}], number resolved)."""
+    ids = {str(r["id"]) for r in resolved if r.get("id")}
+    matches = [str(r["match"]).lower() for r in resolved if r.get("match")]
+    order = {s.get("session", s["_file"]): i for i, s in enumerate(sessions)}  # oldest first
+    groups, n_resolved = [], 0
+    for sess, text in raw:
+        iid = item_id(sess, text)
+        if iid in ids or any(m in text.lower() for m in matches):
+            n_resolved += 1
+            continue
+        w = _words(text)
+        for g in groups:
+            union = w | g["_w"]
+            if union and len(w & g["_w"]) / len(union) >= MERGE_AT:
+                if sess not in g["sessions"]:
+                    g["sessions"].append(sess)
+                g["ids"].append(iid)
+                break
+        else:
+            groups.append({"id": iid, "ids": [iid], "text": text, "sessions": [sess], "_w": w})
+    groups.sort(key=lambda g: (-len(g["sessions"]), -max(order.get(s, 0) for s in g["sessions"])))
+    for g in groups:
+        g.pop("_w")
+    return groups, n_resolved
+
+
+# ---------------------------------------------------------------- people with no story yet
+TITLES = {"grandpa", "grandma", "grandmother", "grandfather", "uncle", "aunt", "mom", "dad", "mother", "father",
+          "sister", "brother", "cousin", "great", "mr", "mrs", "miss", "dr", "the", "and", "his", "her", "st",
+          "sisters", "brothers", "friend", "friends", "wife", "husband", "neighbor", "neighbors", "family",
+          "kids", "children", "nuns", "girls", "boys", "people", "parents", "grandparents", "aunts", "uncles",
+          "birthday", "one", "some", "other", "their", "man", "woman", "boy", "girl", "nurse", "nurses"}
+GENERIC_START = ("a ", "an ", "his ", "her ", "their ", "the ", "one ", "some ", "two ", "several ")
+
+
+def name_keys(name):
+    return [w for w in re.findall(r"[A-Za-z][A-Za-z'’-]+", str(name).replace("[?]", ""))
+            if w.lower() not in TITLES and len(w) > 2]
+
+
+def people_without_story(outline, sessions):
+    """People named in the summaries whose name never appears in a segment told in some detail.
+    Returns [(name, number of sessions naming them, who they are)], most often named first."""
+    skip = {str(outline.get("subject", "")).lower(), str(outline.get("interviewer", "")).lower()}
+    skip |= {str(n.get("name", "")).lower() for n in outline.get("narrators") or []}
+    told = " ".join(str(seg.get("topic", "")) for s in sessions for seg in (s.get("segments") or [])
+                    if DEPTH.get(seg.get("depth", "mention"), 1) >= 2).lower()
+    told_words = set(re.findall(r"[a-z'’-]+", told))
+    seen = {}
+    for s in sessions:
+        for p in s.get("people") or []:
+            name = str(p.get("name", "")).strip()
+            keys = name_keys(name)
+            if not name or name.lower() in skip or not keys or name.lower().startswith(GENERIC_START):
+                continue
+            k = " ".join(keys).lower()
+            entry = seen.setdefault(k, {"name": name, "sessions": set(), "who": p.get("who") or ""})
+            entry["sessions"].add(s.get("session"))
+    out = [(v["name"], len(v["sessions"]), v["who"]) for k, v in seen.items()
+           if not any(w.lower() in told_words for w in k.split())]
+    out.sort(key=lambda x: (-x[1], x[0]))
+    return out
+
+
+# ---------------------------------------------------------------- facts from the owner's notes
+def unrecorded_facts():
+    """Facts the owner wrote down (corrections.yaml or notes.yaml, `facts:` with `confirmed:`) that the
+    narrator hasn't yet told on a recording: good things to ask about."""
+    out = []
+    for name in ("corrections.yaml", "notes.yaml"):
+        path = ROOT / name
+        if not path.exists():
+            continue
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        except Exception:
+            continue
+        for f in data.get("facts") or []:
+            if not f.get("confirmed"):
+                out.append((name, str(f.get("id", "")), " ".join(str(f.get("fact", "")).split())))
+    return out
 
 
 def add_photos(years, photos, sessions):
@@ -213,10 +346,11 @@ def esc(x):
     return html.escape(str(x), quote=True)
 
 
-def write_gaps_md(outline, sessions, years, stage_stats, gaps, follow_ups, corrections, photo_gaps=((), ())):
+def write_gaps_md(outline, sessions, years, stage_stats, gaps, follow_ups, corrections, photo_gaps=((), ()), extra=None):
     lines = [f"# What's left to talk about with {outline['subject']}",
              f"_Built {dt.date.today().isoformat()} from {len(sessions)} session summaries. Derived file — rebuild with `python3 biographies-core/build_dashboard.py`._", ""]
-    lines += ["## Years not yet discussed (longest stretches first)"]
+    lines += ["## Years with no real detail yet (longest stretches first)",
+              "Nothing said, or only passing mentions (including remarks that span many years)."]
     lines += [f"- {a}–{b} ({b - a + 1} yrs)" if b > a else f"- {a}" for a, b in gaps] or ["- none"]
     lines += ["", "## Life stages and untouched threads"]
     several = len(narrator_names(outline)) > 1
@@ -242,18 +376,35 @@ def write_gaps_md(outline, sessions, years, stage_stats, gaps, follow_ups, corre
             lines.append(f"- Years with photos but no conversation yet: {', '.join(ranges(unspoken))}")
         for n, c in pic_people[:15]:
             lines.append(f"- {n} is in {c} photo(s) but hasn't come up in the conversations")
-    lines += ["", "## Follow-ups from past sessions"]
-    lines += [f"- ({s}) {f}" for s, f in follow_ups] or ["- none"]
+    extra = extra or {}
+    if extra.get("people"):
+        lines += ["", "## People named but no story yet (most often named first)"]
+        lines += [f"- {n}{' (' + w + ')' if w else ''}: named in {c} session(s)" for n, c, w in extra["people"]]
+    if extra.get("facts"):
+        lines += ["", "## From your notes, not yet told on a recording",
+                  "Ask him to tell these in his own words; then set `confirmed` to that session."]
+        lines += [f"- {fact} _({src}#{fid})_" for src, fid, fact in extra["facts"]]
+
+    def item(g):
+        more = f"raised in {len(g['sessions'])} sessions: " if len(g["sessions"]) > 1 else ""
+        return f"- {g['text']} _({more}{', '.join(g['sessions'])} · id {g['id']})_"
+    lines += ["", "## Follow-ups, most important first",
+              "Raised in more sessions first, then the most recent. Settled ones go in `resolved.yaml` (by id)."]
+    lines += [item(g) for g in follow_ups] or ["- none"]
     if corrections:
         lines += ["", "## Things to double-check"]
-        lines += [f"- ({s}) {c}" for s, c in corrections]
+        lines += [item(g) for g in corrections]
+    if extra.get("resolved"):
+        lines += ["", f"_{extra['resolved']} follow-up(s) and check(s) marked settled in resolved.yaml are not shown._"]
     (ROOT / "dashboard" / "gaps.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def write_html(outline, sessions, years, stage_stats, gaps, follow_ups, corrections, photos=(), photo_gaps=((), ())):
+def write_html(outline, sessions, years, stage_stats, gaps, follow_ups, corrections, photos=(), photo_gaps=((), ()),
+               extra=None):
+    extra = extra or {}
     y0, y1 = outline["birth_year"], outline["through_year"]
     total_min = sum(float(s.get("duration_min") or 0) for s in sessions)
-    covered = sum(1 for v in years.values() if v["depth"] > 0)
+    covered = sum(1 for v in years.values() if v["depth"] >= 2)
     pct = round(100 * covered / len(years)) if years else 0
 
     # timeline: one row per decade
@@ -285,8 +436,8 @@ def write_html(outline, sessions, years, stage_stats, gaps, follow_ups, correcti
         chips = "".join(
             f'<span class="chip d{ss["threads"].get(t, 0)}" title="{esc(DEPTH_NAME[ss["threads"].get(t, 0)])}">{esc(t.replace("-", " "))}</span>'
             for t in st.get("threads", []))
-        extra = [t for t in ss["threads"] if t not in st.get("threads", [])]
-        chips += "".join(f'<span class="chip d{ss["threads"][t]} extra">{esc(t.replace("-", " "))}</span>' for t in extra)
+        extra_threads = [t for t in ss["threads"] if t not in st.get("threads", [])]
+        chips += "".join(f'<span class="chip d{ss["threads"][t]} extra">{esc(t.replace("-", " "))}</span>' for t in extra_threads)
         yrs = f'{st["years"][0]}–{st["years"][1]}' if st.get("years") else "any time"
         w = 100 * ss["minutes"] / max_min
         told = (f'<div class="told">Told by {esc(told_by_text(outline, ss["by"]))}</div>'
@@ -299,8 +450,22 @@ def write_html(outline, sessions, years, stage_stats, gaps, follow_ups, correcti
     gap_items = "".join(
         f'<li><b>{a}–{b}</b> <span class="muted">age {a - y0}–{b - y0} · {b - a + 1} years</span></li>' if b > a
         else f'<li><b>{a}</b> <span class="muted">age {a - y0}</span></li>' for a, b in gaps[:8]) or "<li>Every year has come up at least once.</li>"
-    fu_items = "".join(f'<li>{esc(f)} <span class="muted">· {esc(s)}</span></li>' for s, f in follow_ups) or "<li class='muted'>None yet.</li>"
-    corr = ("<h2>Double-check</h2><ul>" + "".join(f'<li>{esc(c)} <span class="muted">· {esc(s)}</span></li>' for s, c in corrections) + "</ul>") if corrections else ""
+    def li(g):
+        more = f"raised in {len(g['sessions'])} sessions · " if len(g["sessions"]) > 1 else ""
+        return (f'<li>{esc(g["text"])} <span class="muted">· {esc(more)}{esc(", ".join(g["sessions"]))}'
+                f' · id {esc(g["id"])}</span></li>')
+    fu_items = "".join(li(g) for g in follow_ups) or "<li class='muted'>None yet.</li>"
+    if extra.get("resolved"):
+        fu_items += f"<li class='muted'>{extra['resolved']} settled in resolved.yaml, not shown.</li>"
+    corr = ("<h2>Double-check</h2><div class=\"card\"><ul>" + "".join(li(g) for g in corrections) + "</ul></div>") if corrections else ""
+    people_card = ""
+    if extra.get("people"):
+        people_card = ("<h2>Named, no story yet</h2><div class=\"card\"><ul>" + "".join(
+            f'<li><b>{esc(n)}</b>{" · " + esc(w) if w else ""} <span class="muted">· named in {c} session(s)</span></li>'
+            for n, c, w in extra["people"][:20]) + "</ul></div>")
+    if extra.get("facts"):
+        people_card += ("<h2>From your notes, not yet recorded</h2><div class=\"card\"><ul>" + "".join(
+            f'<li>{esc(f)} <span class="muted">· {esc(src)}#{esc(i)}</span></li>' for src, i, f in extra["facts"]) + "</ul></div>")
 
     sess_cards = []
     for s in reversed(sessions):
@@ -347,7 +512,7 @@ def write_html(outline, sessions, years, stage_stats, gaps, follow_ups, correcti
         stages="".join(stage_rows), gaps=gap_items, followups=fu_items, corrections=corr,
         sessions="".join(sess_cards) or "<p class='muted'>No session summaries yet.</p>",
         hits=json.dumps(hits).replace("</", "<\\/"), pics=json.dumps(pics).replace("</", "<\\/"),
-        nphotos=len(photos), photocard=photo_card, year=year_now, filter=filt,
+        nphotos=len(photos), photocard=photo_card, peoplecard=people_card, year=year_now, filter=filt,
         byn=json.dumps(byn).replace("</", "<\\/"))
     (ROOT / "dashboard" / "index.html").write_text(page, encoding="utf-8")
 
@@ -392,7 +557,7 @@ ul{{padding-left:18px;margin:6px 0}}li{{margin:4px 0}}
 <h1>{subject}'s Story Map</h1>
 <p class="sub">Which parts of this life we've talked about, from the session summaries. Built {built}.</p>
 <div class="stats"><div class="stat"><b>{n}</b><span>sessions</span></div><div class="stat"><b>{hours}</b><span>hours recorded</span></div>
-<div class="stat"><b>{pct}%</b><span>of years {y0}–{y1} touched</span></div>
+<div class="stat"><b>{pct}%</b><span>of years {y0}–{y1} told in some detail</span></div>
 <div class="stat"><b>{nphotos}</b><span>photos</span></div></div>
 <div class="grid"><div>
 <h2>Year by year</h2><div class="card">{filter}{timeline}
@@ -401,7 +566,8 @@ ul{{padding-left:18px;margin:6px 0}}li{{margin:4px 0}}
 <h2>Life stages</h2><div class="card">{stages}</div>
 <p class="muted" style="font:12px system-ui,sans-serif">Dashed threads haven't come up yet. Italic ones came up but aren't in the outline.</p>
 </div><aside>
-<h2>Biggest gaps</h2><div class="card"><ul>{gaps}</ul></div>
+<h2>Biggest gaps</h2><div class="card"><ul>{gaps}</ul><p class="muted" style="font:12px system-ui,sans-serif;margin:6px 0 0">Years with nothing, or only passing mentions.</p></div>
+{peoplecard}
 {photocard}
 <h2>Follow up next time</h2><div class="card"><ul>{followups}</ul></div>
 {corrections}
@@ -413,11 +579,11 @@ ul{{padding-left:18px;margin:6px 0}}li{{margin:4px 0}}
 const HITS={hits},PICS={pics},BYN={byn};const D={{1:"mentioned",2:"some detail",3:"in depth"}};
 const T=document.getElementById('teller');let who='';
 if(T)T.addEventListener('change',()=>{{who=T.value;document.querySelectorAll('.yr[data-y]').forEach(b=>{{
- const y=b.dataset.y,all=(HITS[y]||[]).reduce((m,x)=>Math.max(m,x.depth),0),d=who?((BYN[y]||{{}})[who]||0):all;
+ const y=b.dataset.y,all=(HITS[y]||[]).reduce((m,x)=>Math.max(m,x.wide?Math.min(1,x.depth):x.depth),0),d=who?((BYN[y]||{{}})[who]||0):all;
  b.className=b.className.replace(/\\bd\\d\\b/,'d'+d);}});}});
 document.querySelectorAll('.yr[data-y]').forEach(b=>b.addEventListener('click',()=>{{
  const y=b.dataset.y,h=(HITS[y]||[]).filter(x=>!who||x.by===who),ph=PICS[y]||[],el=document.getElementById('detail'),c=s=>String(s).replace(/[<&"]/g,'');
- let t='<b>'+y+'</b>: '+(h.length?h.map(x=>c(x.topic)+' ('+x.session+' @ '+x.start+(x.low?', year uncertain':'')+')').join('; '):'not talked about yet.');
+ let t='<b>'+y+'</b>: '+(h.length?h.map(x=>c(x.topic)+' ('+x.session+' @ '+x.start+(x.low?', year uncertain':'')+(x.wide?', spans many years':'')+')').join('; '):'not talked about yet.');
  if(ph.length)t+='<br>Photos: '+ph.map(p=>p.file?'<a href="../'+c(p.file)+'">'+c(p.caption)+'</a>':c(p.caption)).join(', ');
  el.innerHTML=t;
 }}));
@@ -428,11 +594,15 @@ document.querySelectorAll('.yr[data-y]').forEach(b=>b.addEventListener('click',(
 def main():
     outline, sessions = load()
     years, stage_stats, gaps, follow_ups, corrections, unknown = analyze(outline, sessions)
+    resolved = load_resolved()
+    follow_ups, n1 = open_items(follow_ups, sessions, resolved)
+    corrections, n2 = open_items(corrections, sessions, resolved)
+    extra = {"people": people_without_story(outline, sessions), "facts": unrecorded_facts(), "resolved": n1 + n2}
     photos = load_photos()
     photo_gaps = add_photos(years, photos, sessions)
     (ROOT / "dashboard").mkdir(exist_ok=True)
-    write_html(outline, sessions, years, stage_stats, gaps, follow_ups, corrections, photos, photo_gaps)
-    write_gaps_md(outline, sessions, years, stage_stats, gaps, follow_ups, corrections, photo_gaps)
+    write_html(outline, sessions, years, stage_stats, gaps, follow_ups, corrections, photos, photo_gaps, extra)
+    write_gaps_md(outline, sessions, years, stage_stats, gaps, follow_ups, corrections, photo_gaps, extra)
     if unknown:
         print(f"warning: summaries use stage ids not in life-outline.yaml: {', '.join(sorted(unknown))}", file=sys.stderr)
     print(f"built dashboard/index.html and dashboard/gaps.md from {len(sessions)} session(s)")

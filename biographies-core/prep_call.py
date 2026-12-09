@@ -116,20 +116,34 @@ def main():
             q, _ = phrase(card(deck, st["id"], t), t, to_subject, subject)
             out.append(f"- **{st['label']}, {t.replace('-', ' ')}.** {q}")
 
-    recent = sorted(sessions, key=lambda s: (str(s.get("recorded", "")), str(s.get("session", ""))), reverse=True)
-    fus = [(s.get("session"), f) for s in recent for f in (s.get("follow_ups") or [])]
+    resolved = bd.load_resolved()
+    fus, _ = bd.open_items(follow_ups, sessions, resolved)
+    checks, _ = bd.open_items(corrections, sessions, resolved)
+
+    people = bd.people_without_story(outline, sessions)
+    if people:
+        out += ["", "## People with no story yet"]
+        for name, n_sess, who_is in people[:max(2, n // 5)]:
+            q = (f"Tell me about {name}. What do you remember best?" if to_subject
+                 else f"What do you remember about {name}?")
+            out.append(f"- **{name}**{' (' + who_is + ')' if who_is else ''}. {q} _(named in {n_sess} session(s))_")
+
+    facts = bd.unrecorded_facts()
+    if facts:
+        out += ["", "## From your notes: ask for it in his own words"]
+        out += [f"- {f} _({src}#{fid})_" for src, fid, f in facts[:2]]
+
     if fus:
-        out += ["", "## Follow up from the latest calls"]
-        out += [f"- {f} _({s})_" for s, f in fus[:budget_fu]]
+        out += ["", "## Follow-ups (most important first)"]
+        out += [f"- {g['text']} _({', '.join(g['sessions'])} · id {g['id']})_" for g in fus[:budget_fu]]
 
     if unspoken:
         out += ["", "## From the photos",
                 f"- Photos from {', '.join(bd.ranges(unspoken))} haven't come up yet. Look at one together and ask who, where and when."]
 
-    checks = [(s.get("session"), c) for s in recent for c in (s.get("corrections") or [])]
     if checks:
         out += ["", "## Quick checks (a minute each)"]
-        out += [f"- {c} _({s})_" for s, c in checks[:3]]
+        out += [f"- {g['text']} _({', '.join(g['sessions'])} · id {g['id']})_" for g in checks[:3]]
 
     refl = next((s for s in outline["stages"] if s["id"] == "reflections"), None)
     if refl:
@@ -139,6 +153,7 @@ def main():
             q, _ = phrase(card(deck, "reflections", left[0]), left[0], to_subject, subject)
             out += ["", "## To close", f"- {q}"]
 
+    out += ["", "_When something is settled, add its id to `resolved.yaml` so it stops coming back._"]
     (ROOT / "dashboard").mkdir(exist_ok=True)
     (ROOT / "dashboard" / "next-call.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     print("\n".join(out))

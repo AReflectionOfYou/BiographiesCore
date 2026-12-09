@@ -1,9 +1,9 @@
 # What's left to talk about with Example Elder
 _Built 2026-12-08 from 2 session summaries. Derived file — rebuild with `python3 biographies-core/build_dashboard.py`._
 
-## Years not yet discussed (longest stretches first)
-- 1971–2026 (56 yrs)
-- 1962–1969 (8 yrs)
+## Years with no real detail yet (longest stretches first)
+Nothing said, or only passing mentions (including remarks that span many years).
+- 1962–2026 (65 yrs)
 - 1940–1943 (4 yrs)
 - 1950–1953 (4 yrs)
 
@@ -42,9 +42,14 @@ _Built 2026-12-08 from 2 session summaries. Derived file — rebuild with `pytho
 - Years with photos but no conversation yet: 1950–1953, 1965, 1971–1979
 - Robert Example is in 1 photo(s) but hasn't come up in the conversations
 
-## Follow-ups from past sessions
-- (2026-10-12-01) Said Uncle Walt "was never the same"; didn't say more.
-- (2026-10-19-01) Ask about the army years
+## People named but no story yet (most often named first)
+- Uncle Walt (mother's brother): named in 1 session(s)
+
+## Follow-ups, most important first
+Raised in more sessions first, then the most recent. Settled ones go in `resolved.yaml` (by id).
+- Said Uncle Walt "was never the same"; didn't say more. _(2026-10-12-01 · id 535e2a)_
 
 ## Things to double-check
-- (2026-10-19-01) His sister says the wedding was in 1960; he said 1961 (2026-10-12-01). Both kept.
+- His sister says the wedding was in 1960; he said 1961 (2026-10-12-01). Both kept. _(2026-10-19-01 · id bbf2a1)_
+
+_1 follow-up(s) and check(s) marked settled in resolved.yaml are not shown._
